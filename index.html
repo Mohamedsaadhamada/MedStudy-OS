@@ -3968,16 +3968,42 @@
     }
 
     window.onload = function () {
-      setupPwaSupport();
+  setupPwaSupport();
 
-      if (fbAuth && fbDb) {
-        fbAuth.onAuthStateChanged(user => {
-          if (user) {
+  if (fbAuth && fbDb) {
+    fbAuth.onAuthStateChanged(async (user) => {
+      if (user) {
+        try {
+          // جلب بيانات المستخدم للتأكد من حالة الموافقة
+          const userDoc = await fbDb.collection("users").doc(user.uid).get();
+
+          if (userDoc.exists) {
+            const userData = userDoc.data();
+
+            // لو الحساب مش واخد approved
+            if (userData.status !== "approved") {
+              await fbAuth.signOut();
+              alert("حسابك قيد المراجعة وفي انتظار موافقة الإدارة.");
+              return; // وقف الكود هنا وما تفتحش البروفايل
+            }
+
+            // لو معتمد -> كمل شغلك الطبيعي
+            loadFirebaseUserProfile(user);
+
+          } else {
+            // حالة الحساب الجديد لحظة التسجيل (لسه بيتكريت في الداتابيز)
+            // لو دالة loadFirebaseUserProfile هي اللي بتنشئ المستند لأول مرة، سيبها تشتغل
+            // وبعد ما تنشئه بـ status: 'pending' هتعمله خروج أو تمنعه
             loadFirebaseUserProfile(user);
           }
-        });
+        } catch (error) {
+          console.error("خطأ في التحقق من الصلاحيات:", error);
+          await fbAuth.signOut();
+        }
       }
-    };
+    });
+  }
+};
   </script>
 </body>
 </html>
