@@ -32,6 +32,61 @@
     * { box-sizing: border-box; }
     body { font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; }
     .ltr { direction: ltr; unicode-bidi: isolate; }
+    .en-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: lining-nums; }
+
+    /* Fix Select & Options contrast across browsers */
+    select option {
+      background-color: #ffffff;
+      color: #0f172a;
+      font-weight: 700;
+    }
+    html.dark select option {
+      background-color: #0f172a;
+      color: #f8fafc;
+    }
+
+    /* Custom Date Picker Styling */
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      cursor: pointer;
+      opacity: 0.85;
+      filter: invert(0.5) sepia(1) saturate(5) hue-rotate(130deg);
+    }
+    html.dark input[type="date"]::-webkit-calendar-picker-indicator {
+      filter: invert(1) sepia(0.3) saturate(3) hue-rotate(120deg);
+    }
+
+    /* Wi-Fi Style Toggle Switch */
+    .wifi-toggle {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 46px;
+      height: 24px;
+      border-radius: 9999px;
+      background-color: #cbd5e1;
+      transition: background-color 0.25s ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    html.dark .wifi-toggle {
+      background-color: #334155;
+    }
+    .wifi-toggle.active {
+      background-color: #10b981;
+    }
+    .wifi-toggle-knob {
+      position: absolute;
+      right: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background-color: #ffffff;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+      transition: transform 0.25s ease;
+    }
+    .wifi-toggle.active .wifi-toggle-knob {
+      transform: translateX(-22px);
+    }
 
     /* Pulsing Green ECG Animation */
     @keyframes ecgPulse {
@@ -101,18 +156,15 @@
           </svg>
         </div>
         <h1 class="text-2xl font-black tracking-tight">MedStudy OS</h1>
-        <p class="text-xs text-slate-400">نظام إدارة الراوندات الإكلينيكية والمذاكرة الذكية والمزامنة السحابية</p>
-        <div id="firebase-mode-pill" class="inline-block text-[11px] font-bold px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
-          جاري فحص الاتصال السحابي...
-        </div>
+        <p class="text-xs text-slate-400">نظام إدارة الراوندات الإكلينيكية والمذاكرة الذكية</p>
       </div>
 
       <!-- Pending Approval State View -->
       <div id="pending-approval-box" class="hidden bg-amber-500/10 border border-amber-500/30 rounded-2xl p-5 text-center space-y-3">
         <div class="text-3xl">⏳</div>
-        <h2 class="text-base font-black text-amber-300">حسابك قيد المراجعة (Pending Approval)</h2>
+        <h2 class="text-base font-black text-amber-300">حسابك قيد المراجعة</h2>
         <p class="text-xs text-slate-300 leading-relaxed">
-          تم إنشاء حسابك بنجاح، وهو الآن بانتظار موافقة مدير النظام (<span class="font-mono text-amber-300">Super Admin</span>) لتفعيل صلاحيات الدخول.
+          تم إنشاء حسابك بنجاح، وهو الآن بانتظار موافقة مدير النظام لتفعيل صلاحيات الدخول.
         </p>
         <div class="pt-2 flex items-center justify-center gap-2">
           <button onclick="checkApprovalStatusNow()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
@@ -135,11 +187,11 @@
         <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-3.5 text-xs">
           <div>
             <label class="font-bold text-slate-300 block mb-1">البريد الإلكتروني:</label>
-            <input type="email" id="login-email" required placeholder="doctor@medstudy.com" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2.5 text-white font-mono ltr focus:outline-none focus:border-emerald-500" />
+            <input type="email" id="login-email" required class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2.5 text-white font-mono ltr focus:outline-none focus:border-emerald-500" />
           </div>
           <div>
             <label class="font-bold text-slate-300 block mb-1">كلمة المرور:</label>
-            <input type="password" id="login-password" required placeholder="••••••••" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2.5 text-white font-mono ltr focus:outline-none focus:border-emerald-500" />
+            <input type="password" id="login-password" required class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2.5 text-white font-mono ltr focus:outline-none focus:border-emerald-500" />
           </div>
           <button type="submit" class="w-full py-3 rounded-xl font-black text-sm bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition">
             دخول إلى المنصة 🩺
@@ -149,33 +201,40 @@
         <!-- Register Form -->
         <form id="register-form" onsubmit="handleRegisterSubmit(event)" class="hidden space-y-3 text-xs">
           <div>
-            <label class="font-bold text-slate-300 block mb-1">الاسم الكامل (يظهر في لوحة الإدارة):</label>
-            <input type="text" id="reg-fullname" required placeholder="د. محمد سعد" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2 text-white focus:outline-none focus:border-emerald-500" />
+            <label class="font-bold text-slate-300 block mb-1">الاسم الكامل:</label>
+            <input type="text" id="reg-fullname" required class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2 text-white focus:outline-none focus:border-emerald-500" />
           </div>
           <div>
-            <label class="font-bold text-slate-300 block mb-1">اسم المستخدم (Username):</label>
-            <input type="text" id="reg-username" required placeholder="dr_mohamed" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2 text-white font-mono ltr focus:outline-none focus:border-emerald-500" />
+            <label class="font-bold text-slate-300 block mb-1">اسم المستخدم:</label>
+            <input type="text" id="reg-username" required class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2 text-white font-mono ltr focus:outline-none focus:border-emerald-500" />
           </div>
           <div>
             <label class="font-bold text-slate-300 block mb-1">البريد الإلكتروني:</label>
-            <input type="email" id="reg-email" required placeholder="doctor@medstudy.com" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2 text-white font-mono ltr focus:outline-none focus:border-emerald-500" />
+            <input type="email" id="reg-email" required class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2 text-white font-mono ltr focus:outline-none focus:border-emerald-500" />
           </div>
           <div>
-            <label class="font-bold text-slate-300 block mb-1">كلمة المرور (6 أحرف على الأقل):</label>
-            <input type="password" id="reg-password" required minlength="6" placeholder="••••••••" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2 text-white font-mono ltr focus:outline-none focus:border-emerald-500" />
+            <label class="font-bold text-slate-300 block mb-1">كلمة المرور:</label>
+            <input type="password" id="reg-password" required minlength="6" class="w-full rounded-xl bg-slate-950 border border-slate-800 px-3.5 py-2 text-white font-mono ltr focus:outline-none focus:border-emerald-500" />
           </div>
           <button type="submit" class="w-full py-3 rounded-xl font-black text-sm bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg shadow-cyan-600/20 transition">
             إرسال طلب إنشاء الحساب ✨
           </button>
-          <p class="text-[11px] text-slate-400 text-center">ملاحظة: أول حساب يتم إنشاؤه يحصل تلقائياً على صلاحية المدير العام (Super Admin).</p>
         </form>
 
-        <!-- Local Demo / Offline Mode Button -->
-        <div class="pt-3 border-t border-slate-800 text-center space-y-2">
-          <button onclick="enterLocalDemoMode()" class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 transition flex items-center justify-center gap-2">
-            <span>⚡ الدخول بوضع التجربة المحلي السريع (Local Demo / Offline Mode)</span>
-          </button>
-          <p class="text-[10px] text-slate-500">يعمل فوراً بدون الحاجة لإدخال مفاتيح Firebase مع حفظ كامل على جهازك</p>
+        <!-- Wi-Fi Style Toggle Switch for Offline Demo Mode -->
+        <div class="pt-3 border-t border-slate-800">
+          <div onclick="toggleOfflineDemoSwitch()" class="flex items-center justify-between p-3 rounded-2xl bg-slate-950/90 border border-slate-800 hover:border-emerald-500/40 cursor-pointer transition select-none">
+            <div class="flex items-center gap-2.5">
+              <span class="text-base">⚡</span>
+              <div>
+                <div class="text-xs font-extrabold text-slate-200">وضع التجربة الاوفلاين (Local Demo)</div>
+                <div id="offline-demo-status-text" class="text-[10px] text-slate-400">مُعطّل — اضغط للتشغيل الفوري بدون إنترنت</div>
+              </div>
+            </div>
+            <div id="offline-demo-switch" class="wifi-toggle" role="switch" aria-checked="false">
+              <span class="wifi-toggle-knob"></span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -199,12 +258,12 @@
 
     <!-- TOP HEADER -->
     <header class="sticky top-0 z-30 bg-white/95 dark:bg-[#0d1525]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/90 shadow-sm">
-      <div class="max-w-7xl mx-auto px-4 py-3 space-y-2.5">
+      <div class="max-w-7xl mx-auto px-4 py-3 space-y-3">
+        <!-- Row 1: Brand + Rotation Switcher -->
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <!-- Brand Logo + Pulsing Green ECG + Rotation Switcher -->
           <div class="flex items-center gap-3 flex-wrap">
-            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-600/20 border border-emerald-500/40 flex items-center justify-center shadow-lg shadow-emerald-500/10 shrink-0">
-              <svg class="w-9 h-9 text-emerald-500" viewBox="0 0 64 36" fill="none">
+            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-600/20 border border-emerald-500/40 flex items-center justify-center shadow-lg shadow-emerald-500/10 shrink-0">
+              <svg class="w-8 h-8 text-emerald-500" viewBox="0 0 64 36" fill="none">
                 <path d="M2 18 H14 L19 8 L25 30 L32 4 L38 25 L43 18 H62" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.25"/>
                 <path class="ecg-path" d="M2 18 H14 L19 8 L25 30 L32 4 L38 25 L43 18 H62" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
@@ -214,113 +273,124 @@
                 <h1 class="text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white">
                   MedStudy OS
                 </h1>
-                <span class="hidden md:inline-block text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                <span class="hidden sm:inline-block text-[11px] font-bold text-slate-500 dark:text-slate-400">
                   — نظام إدارة الراوندات الإكلينيكية
                 </span>
-                <span id="cloud-sync-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
-                  ● متزامن
-                </span>
-              </div>
-
-              <!-- Quick Rotation Switcher + Settings + New Rotation -->
-              <div class="mt-1 flex items-center gap-1.5 flex-wrap no-print">
-                <div class="flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl px-2 py-1">
-                  <span id="active-rotation-dot" class="w-2.5 h-2.5 rounded-full bg-rose-500 ml-2 shrink-0"></span>
-                  <select id="rotation-switcher-select" onchange="switchActiveRotation(this.value)" class="bg-transparent text-xs font-extrabold text-slate-900 dark:text-white focus:outline-none cursor-pointer max-w-[210px] sm:max-w-[270px]"></select>
-                </div>
-                <button onclick="openRotationSettingsModal()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-xs transition" title="إعدادات الراوند ومواعيد الامتحانات">
-                  ⚙️
-                </button>
-                <button onclick="openNewRotationModal()" class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-extrabold transition" title="إضافة راوند جديد">
-                  + راوند جديد
-                </button>
               </div>
             </div>
           </div>
 
-          <!-- Right Action Toolbar -->
-          <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap no-print">
-            <!-- Master Profile -->
-            <button onclick="openMasterProfileModal()" class="px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 flex items-center gap-1.5 transition">
-              <span>👤</span>
-              <span id="header-user-name" class="max-w-[90px] truncate">البروفايل</span>
+          <!-- Rotation Switcher + Settings + New Rotation -->
+          <div class="flex items-center gap-2 flex-wrap no-print flex-1 sm:flex-initial justify-end">
+            <div class="flex items-center bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl px-2.5 py-1.5 flex-1 sm:flex-initial">
+              <span id="active-rotation-dot" class="w-2.5 h-2.5 rounded-full bg-rose-500 ml-2 shrink-0"></span>
+              <select id="rotation-switcher-select" onchange="switchActiveRotation(this.value)" class="bg-slate-100 dark:bg-slate-900 text-xs font-extrabold text-slate-900 dark:text-slate-100 focus:outline-none cursor-pointer w-full sm:w-auto sm:min-w-[230px]"></select>
+            </div>
+            <button onclick="openRotationSettingsModal()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-xs font-bold transition flex items-center gap-1" title="إعدادات الراوند والكتب ومواعيد الامتحانات">
+              <span>⚙️</span>
+              <span class="hidden md:inline">إعدادات الراوند</span>
             </button>
-
-            <!-- Admin Dashboard Button (Visible to Super Admin only) -->
-            <button onclick="openAdminModal()" id="admin-panel-btn" class="hidden px-3 py-2 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white shadow-md shadow-rose-600/20 flex items-center gap-1.5 transition">
-              <span>🛡️</span>
-              <span>لوحة الإدارة</span>
-              <span id="pending-users-badge" class="hidden px-1.5 py-0.2 rounded-full bg-white text-rose-600 font-mono text-[10px] font-black">0</span>
-            </button>
-
-            <!-- Rotation Templates & Shared Decks -->
-            <button onclick="openTemplatesModal()" class="px-2.5 py-2 rounded-xl text-xs font-bold bg-purple-500/10 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/30 flex items-center gap-1 transition" title="تصدير أو استيراد قالب راوند جاهز لزملائك">
-              <span>📦</span>
-              <span class="hidden sm:inline">القوالب</span>
-            </button>
-
-            <!-- Clinical Pearls Bank -->
-            <button onclick="openPearlsModal()" class="px-2.5 py-2 rounded-xl text-xs font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 flex items-center gap-1 transition">
-              <span>💡</span>
-              <span class="hidden sm:inline">التريكات</span>
-              <span id="pearls-count-badge" class="px-1.5 rounded bg-amber-500/20 font-mono text-[10px]">0</span>
-            </button>
-
-            <!-- OSCE Skills Bank -->
-            <button onclick="openOsceModal()" class="px-2.5 py-2 rounded-xl text-xs font-bold bg-teal-500/10 hover:bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-teal-500/30 flex items-center gap-1 transition">
-              <span>🩺</span>
-              <span class="hidden sm:inline">OSCE</span>
-            </button>
-
-            <!-- Zen Focus Mode -->
-            <button onclick="toggleZenMode()" class="px-2.5 py-2 rounded-xl text-xs font-bold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 flex items-center gap-1 transition" title="وضع التركيز الكامل">
-              <span>🎯</span>
-              <span id="zen-btn-label" class="hidden md:inline">تركيز</span>
-            </button>
-
-            <!-- PWA Install App Button -->
-            <button onclick="triggerPwaInstall()" id="pwa-install-btn" class="px-2.5 py-2 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 flex items-center gap-1 transition" title="تثبيت التطبيق على جهازك">
-              <span>📲</span>
-              <span class="hidden lg:inline">تثبيت التطبيق</span>
-            </button>
-
-            <!-- Print PDF -->
-            <button onclick="window.print()" class="p-2 rounded-xl text-xs font-bold bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 transition" title="طباعة أو تصدير PDF">
-              🖨️
-            </button>
-
-            <!-- Crisp Light/Dark Theme Switch -->
-            <button onclick="toggleTheme()" id="theme-toggle-btn" class="px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 flex items-center gap-1 transition">
-              <span id="theme-icon" class="text-sm leading-none">☀️</span>
-              <span id="theme-label" class="hidden md:inline">نهاري</span>
-            </button>
-
-            <!-- Logout -->
-            <button onclick="logoutUser()" class="p-2 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/25 transition" title="تسجيل الخروج">
-              🚪
+            <button onclick="openNewRotationModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold transition shrink-0">
+              + راوند جديد
             </button>
           </div>
         </div>
 
-        <!-- Daily Goal, Study Streak & Rotation Readiness Strip -->
+        <!-- Row 2: Full-Width Proportional Action Toolbar -->
+        <div class="grid grid-cols-3 sm:grid-cols-6 lg:grid-flow-col lg:auto-cols-fr gap-1.5 w-full no-print">
+          <!-- Master Profile -->
+          <button onclick="openMasterProfileModal()" class="w-full px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 flex items-center justify-center gap-1.5 transition">
+            <span>👤</span>
+            <span id="header-user-name" class="truncate">البروفايل</span>
+          </button>
+
+          <!-- Admin Dashboard Button (Visible to Super Admin only) -->
+          <button onclick="openAdminModal()" id="admin-panel-btn" class="hidden w-full px-2.5 py-2 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white shadow-sm flex items-center justify-center gap-1.5 transition">
+            <span>🛡️</span>
+            <span class="truncate">الإدارة</span>
+            <span id="pending-users-badge" class="hidden px-1.5 rounded-full bg-white text-rose-600 en-num text-[10px] font-black">0</span>
+          </button>
+
+          <!-- Rotation Tasks & Requirements -->
+          <button onclick="openRotationTasksModal()" class="w-full px-2.5 py-2 rounded-xl text-xs font-bold bg-blue-500/10 hover:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-500/30 flex items-center justify-center gap-1.5 transition">
+            <span>✅</span>
+            <span class="truncate">التاسكات</span>
+            <span id="tasks-count-badge" class="px-1.5 rounded bg-blue-500/20 en-num text-[10px]">0</span>
+          </button>
+
+          <!-- OSCE Skills Bank -->
+          <button onclick="openOsceModal()" class="w-full px-2.5 py-2 rounded-xl text-xs font-bold bg-teal-500/10 hover:bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-teal-500/30 flex items-center justify-center gap-1.5 transition">
+            <span>🩺</span>
+            <span class="truncate">OSCE</span>
+            <span id="osce-count-badge" class="px-1.5 rounded bg-teal-500/20 en-num text-[10px]">0</span>
+          </button>
+
+          <!-- Clinical Pearls Bank -->
+          <button onclick="openPearlsModal()" class="w-full px-2.5 py-2 rounded-xl text-xs font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 flex items-center justify-center gap-1.5 transition">
+            <span>💡</span>
+            <span class="truncate">التريكات</span>
+            <span id="pearls-count-badge" class="px-1.5 rounded bg-amber-500/20 en-num text-[10px]">0</span>
+          </button>
+
+          <!-- Rotation Templates & Shared Decks -->
+          <button onclick="openTemplatesModal()" class="w-full px-2.5 py-2 rounded-xl text-xs font-bold bg-purple-500/10 hover:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-500/30 flex items-center justify-center gap-1.5 transition">
+            <span>📦</span>
+            <span class="truncate">القوالب</span>
+          </button>
+
+          <!-- Zen Focus Mode -->
+          <button onclick="toggleZenMode()" class="w-full px-2.5 py-2 rounded-xl text-xs font-bold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 flex items-center justify-center gap-1.5 transition">
+            <span>🎯</span>
+            <span id="zen-btn-label" class="truncate">تركيز</span>
+          </button>
+
+          <!-- PWA Install App Button -->
+          <button onclick="triggerPwaInstall()" id="pwa-install-btn" class="w-full px-2.5 py-2 rounded-xl text-xs font-bold bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 border border-cyan-500/30 flex items-center justify-center gap-1.5 transition">
+            <span>📲</span>
+            <span class="truncate">تثبيت</span>
+          </button>
+
+          <!-- Print PDF -->
+          <button onclick="window.print()" class="w-full px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 flex items-center justify-center gap-1.5 transition">
+            <span>🖨️</span>
+            <span class="truncate">طباعة</span>
+          </button>
+
+          <!-- Crisp Light/Dark Theme Switch -->
+          <button onclick="toggleTheme()" id="theme-toggle-btn" class="w-full px-2.5 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 flex items-center justify-center gap-1.5 transition">
+            <span id="theme-icon" class="text-sm leading-none">☀️</span>
+            <span id="theme-label" class="truncate">نهاري</span>
+          </button>
+
+          <!-- Logout -->
+          <button onclick="logoutUser()" class="w-full px-2.5 py-2 rounded-xl text-xs font-bold bg-rose-500/10 hover:bg-rose-500/20 text-rose-500 border border-rose-500/25 flex items-center justify-center gap-1.5 transition">
+            <span>🚪</span>
+            <span class="truncate">خروج</span>
+          </button>
+        </div>
+
+        <!-- Row 3: Daily Goal (1-9), Study Streak & Rotation Readiness Strip -->
         <div class="zen-hide pt-2 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div class="flex items-center gap-3 flex-wrap flex-1 min-w-[250px]">
             <div class="flex items-center gap-1.5 font-bold text-slate-600 dark:text-slate-300">
               <span>🎯 هدف اليوم:</span>
-              <select id="daily-goal-select" onchange="updateDailyGoal(this.value)" class="bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-0.5 font-mono font-bold text-emerald-600 dark:text-emerald-400 cursor-pointer">
+              <select id="daily-goal-select" onchange="updateDailyGoal(this.value)" class="bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-0.5 en-num font-bold text-emerald-600 dark:text-emerald-400 cursor-pointer">
+                <option value="1">1 ساعة</option>
                 <option value="2">2 ساعات</option>
                 <option value="3">3 ساعات</option>
                 <option value="4" selected>4 ساعات</option>
                 <option value="5">5 ساعات</option>
                 <option value="6">6 ساعات</option>
+                <option value="7">7 ساعات</option>
                 <option value="8">8 ساعات</option>
+                <option value="9">9 ساعات</option>
               </select>
             </div>
             <div class="flex-1 max-w-xs flex items-center gap-2">
               <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
                 <div id="daily-goal-bar" class="h-full bg-gradient-to-l from-emerald-500 to-teal-400 rounded-full transition-all duration-500" style="width: 0%"></div>
               </div>
-              <span id="daily-goal-pct" class="font-mono font-extrabold text-emerald-600 dark:text-emerald-400 ltr">0%</span>
+              <span id="daily-goal-pct" class="en-num font-extrabold text-emerald-600 dark:text-emerald-400 ltr">0%</span>
             </div>
           </div>
 
@@ -328,12 +398,12 @@
             <div class="px-2.5 py-1 rounded-lg bg-orange-500/10 border border-orange-500/25 text-orange-600 dark:text-orange-400 font-extrabold flex items-center gap-1">
               <span>🔥</span>
               <span>سلسلة الالتزام:</span>
-              <span id="streak-days-count" class="font-mono">0</span>
+              <span id="streak-days-count" class="en-num">0</span>
               <span>يوم</span>
             </div>
             <div class="px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-cyan-700 dark:text-cyan-300 font-extrabold flex items-center gap-1.5">
               <span>🚑 جاهزية الراوند:</span>
-              <span id="rotation-readiness-pct" class="font-mono font-black text-emerald-600 dark:text-emerald-400 ltr">0%</span>
+              <span id="rotation-readiness-pct" class="en-num font-black text-emerald-600 dark:text-emerald-400 ltr">0%</span>
             </div>
           </div>
         </div>
@@ -358,7 +428,7 @@
       <!-- 1. DAY NAVIGATION & 4 COZY ICON SUMMARY CARDS -->
       <section class="zen-hide bg-white dark:bg-[#0f172a] rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5 print-card">
         <div class="flex flex-wrap items-center justify-between gap-4">
-          <!-- Right Side: Explicit Navigation Buttons [السابق] [اليوم] [التالي] + Day Name -->
+          <!-- Right Side: Explicit Navigation Buttons + Day Name + Enhanced Calendar Card -->
           <div class="flex items-center gap-3 flex-wrap">
             <div class="flex items-center bg-slate-100 dark:bg-slate-800/90 rounded-xl p-1 border border-slate-200 dark:border-slate-700 no-print">
               <button onclick="changeDay(-1)" class="px-3.5 py-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-xs font-extrabold transition flex items-center gap-1">
@@ -375,11 +445,17 @@
             </div>
 
             <div>
-              <div class="flex items-center gap-2.5 flex-wrap">
+              <div class="flex items-center gap-3 flex-wrap">
                 <h2 id="display-day-name" class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">الاثنين (اليوم)</h2>
-                <input type="date" id="date-picker" onchange="selectDate(this.value)" class="bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1 text-xs font-mono font-bold ltr cursor-pointer no-print" />
+
+                <!-- Enhanced Calendar Picker Pill -->
+                <label for="date-picker" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-gradient-to-l from-emerald-500/15 to-cyan-500/15 hover:from-emerald-500/25 hover:to-cyan-500/25 border border-emerald-500/35 text-xs font-bold cursor-pointer shadow-sm transition no-print" title="اختر التاريخ من التقويم">
+                  <span class="text-base leading-none">📅</span>
+                  <span class="text-[11px] text-slate-600 dark:text-slate-300">التقويم:</span>
+                  <input type="date" id="date-picker" onchange="selectDate(this.value)" class="bg-transparent en-num text-xs font-black text-emerald-700 dark:text-emerald-300 ltr cursor-pointer focus:outline-none" />
+                </label>
               </div>
-              <p id="display-full-date" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+              <p id="display-full-date" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
             </div>
           </div>
 
@@ -398,7 +474,7 @@
 
         <!-- 4 Cozy Visual Icon Time Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-3 border-t border-slate-200 dark:border-slate-800">
-          <!-- Card 1: Starting at (Green Sunrise/Clock Icon) -->
+          <!-- Card 1: Starting at -->
           <div class="bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-4 border border-slate-200/90 dark:border-slate-700/70 flex items-center gap-3.5">
             <div class="w-11 h-11 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -407,12 +483,12 @@
             </div>
             <div class="flex-1 min-w-0">
               <div class="text-xs font-extrabold text-slate-500 dark:text-slate-400 ltr text-right">Starting at :</div>
-              <input type="time" id="input-starting-at" onchange="updateDayTimeField('startingAt', this.value)" class="mt-0.5 bg-transparent font-mono text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400 ltr focus:outline-none w-full" />
+              <input type="time" id="input-starting-at" onchange="updateDayTimeField('startingAt', this.value)" class="mt-0.5 bg-transparent en-num text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400 ltr focus:outline-none w-full" />
               <div class="text-[11px] text-slate-400">بداية يوم المذاكرة</div>
             </div>
           </div>
 
-          <!-- Card 2: Finishing at (Blue Flag/Clock Icon) -->
+          <!-- Card 2: Finishing at -->
           <div class="bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-4 border border-slate-200/90 dark:border-slate-700/70 flex items-center gap-3.5">
             <div class="w-11 h-11 rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -421,12 +497,12 @@
             </div>
             <div class="flex-1 min-w-0">
               <div class="text-xs font-extrabold text-slate-500 dark:text-slate-400 ltr text-right">Finishing at :</div>
-              <input type="time" id="input-finishing-at" onchange="updateDayTimeField('finishingAt', this.value)" class="mt-0.5 bg-transparent font-mono text-lg sm:text-xl font-black text-blue-600 dark:text-blue-400 ltr focus:outline-none w-full" />
+              <input type="time" id="input-finishing-at" onchange="updateDayTimeField('finishingAt', this.value)" class="mt-0.5 bg-transparent en-num text-lg sm:text-xl font-black text-blue-600 dark:text-blue-400 ltr focus:outline-none w-full" />
               <div class="text-[11px] text-slate-400">نهاية آخر جلسة</div>
             </div>
           </div>
 
-          <!-- Card 3: Total Study Time (Stopwatch Icon) -->
+          <!-- Card 3: Total Study Time -->
           <div class="bg-cyan-500/10 rounded-2xl p-4 border border-cyan-500/30 flex items-center gap-3.5">
             <div class="w-11 h-11 rounded-xl bg-cyan-500/20 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -435,12 +511,12 @@
             </div>
             <div class="flex-1 min-w-0">
               <div class="text-xs font-extrabold text-cyan-700 dark:text-cyan-300">الوقت المستغرق (مذاكرة)</div>
-              <div id="stat-day-study" class="mt-0.5 font-mono text-xl sm:text-2xl font-black text-cyan-600 dark:text-cyan-400 ltr text-right">00:00:00</div>
+              <div id="stat-day-study" class="mt-0.5 en-num text-xl sm:text-2xl font-black text-cyan-600 dark:text-cyan-400 ltr text-right">00:00:00</div>
               <div class="text-[11px] text-cyan-600/70 dark:text-cyan-400/70">صافي التركيز الفعلي</div>
             </div>
           </div>
 
-          <!-- Card 4: Rest Time (Warm Steaming Coffee Cup Icon) -->
+          <!-- Card 4: Rest Time -->
           <div class="bg-amber-500/10 rounded-2xl p-4 border border-amber-500/30 flex items-center gap-3.5">
             <div class="w-11 h-11 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
               <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -453,7 +529,7 @@
             </div>
             <div class="flex-1 min-w-0">
               <div class="text-xs font-extrabold text-amber-700 dark:text-amber-300">وقت الراحة / Rest</div>
-              <div id="stat-day-rest" class="mt-0.5 font-mono text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 ltr text-right">00:00:00</div>
+              <div id="stat-day-rest" class="mt-0.5 en-num text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 ltr text-right">00:00:00</div>
               <div class="text-[11px] text-amber-600/80 dark:text-amber-400/80">استراحة محارب ☕</div>
             </div>
           </div>
@@ -466,20 +542,20 @@
           <div>
             <h3 id="rotation-table-heading" class="text-base sm:text-lg font-black">جدول المحاضرات والجلسات الإكلينيكية</h3>
             <p class="text-xs text-slate-500 dark:text-slate-400">
-              عدّل أسماء المواد والمحاضرات بحرية • اختصارات: <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono text-[10px]">Space</kbd> تشغيل/إيقاف • <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono text-[10px]">R</kbd> راحة
+              عدّل أسماء المواد والمحاضرات والكتب بحرية • اختصارات: <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 en-num text-[10px]">Space</kbd> تشغيل/إيقاف • <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 en-num text-[10px]">R</kbd> راحة
             </p>
           </div>
 
           <!-- Section Filter Pills -->
           <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold flex-wrap">
             <button onclick="setSectionFilter('all')" id="filter-btn-all" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white dark:bg-emerald-600 transition">
-              الكل مقسّم (<span id="badge-all-count">0</span>)
+              الكل مقسّم (<span id="badge-all-count" class="en-num">0</span>)
             </button>
             <button onclick="setSectionFilter('theoretical')" id="filter-btn-theoretical" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700 transition">
-              📘 النظري (<span id="badge-theo-count">0</span>)
+              📘 النظري (<span id="badge-theo-count" class="en-num">0</span>)
             </button>
             <button onclick="setSectionFilter('practical')" id="filter-btn-practical" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700 transition">
-              🩺 العملي (<span id="badge-prac-count">0</span>)
+              🩺 العملي (<span id="badge-prac-count" class="en-num">0</span>)
             </button>
           </div>
         </div>
@@ -510,18 +586,18 @@
           </div>
           <div class="flex items-center gap-1.5 bg-white dark:bg-[#0f172a] p-1 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold no-print">
             <button onclick="setStatsScope('today')" id="stats-scope-today" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white transition">اليوم الحالي</button>
-            <button onclick="setStatsScope('week')" id="stats-scope-week" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 transition">الأسبوع (7 أيام)</button>
+            <button onclick="setStatsScope('week')" id="stats-scope-week" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 transition">الأسبوع (<span class="en-num">7</span> أيام)</button>
             <button onclick="setStatsScope('all')" id="stats-scope-all" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 transition">كل أيام الراوند</button>
           </div>
         </div>
 
         <!-- Top 3 Visual Analytics Cards -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          <!-- Card 1: Ideal Study Balance (50% Lecture / 30% MCQs / 20% Revision) -->
+          <!-- Card 1: Ideal Study Balance -->
           <div class="bg-white dark:bg-[#0f172a] rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
             <div class="flex items-center justify-between">
               <h4 class="font-extrabold text-sm">⚖️ التوزيع المثالي (محاضرة / أسئلة / مراجعة)</h4>
-              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 ltr">50 / 30 / 20</span>
+              <span class="text-[10px] en-num px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 ltr">50 / 30 / 20</span>
             </div>
             <div id="stats-phase-split" class="space-y-2.5"></div>
             <div id="ideal-balance-tip" class="text-[11px] p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700/70"></div>
@@ -541,9 +617,9 @@
             <div class="flex items-center justify-between">
               <div>
                 <h4 class="font-extrabold text-sm">📅 إحصائية الأسبوع (مذاكرة vs راحة)</h4>
-                <p class="text-[11px] text-slate-500 dark:text-slate-400">آخر 7 أيام (اضغط على أي يوم للانتقال إليه)</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">آخر <span class="en-num">7</span> أيام (اضغط على أي يوم للانتقال إليه)</p>
               </div>
-              <span id="weekly-total-badge" class="text-xs font-mono font-black px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-500 ltr">0.0h</span>
+              <span id="weekly-total-badge" class="text-xs en-num font-black px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-500 ltr">0.0h</span>
             </div>
             <div id="weekly-bars-chart" class="h-40 flex items-end justify-between gap-2 pt-4"></div>
           </div>
@@ -580,7 +656,7 @@
                   <th class="py-2.5 px-3">التاريخ</th>
                   <th class="py-2.5 px-3">القسم</th>
                   <th class="py-2.5 px-3">المادة</th>
-                  <th class="py-2.5 px-3">اسم المحاضرة</th>
+                  <th class="py-2.5 px-3">اسم المحاضرة والكتاب</th>
                   <th class="py-2.5 px-3">محاضرة</th>
                   <th class="py-2.5 px-3">مراجعة</th>
                   <th class="py-2.5 px-3">أسئلة</th>
@@ -613,7 +689,7 @@
       </div>
 
       <div class="space-y-1">
-        <label class="text-xs font-bold block">درجة التركيز والاستيعاب (1 إلى 5 نجوم):</label>
+        <label class="text-xs font-bold block">درجة التركيز والاستيعاب (<span class="en-num">1</span> إلى <span class="en-num">5</span> نجوم):</label>
         <div id="star-selector" class="flex items-center gap-2 text-3xl cursor-pointer select-none">
           <button type="button" onclick="setModalStars(1)" class="star-btn text-slate-400 hover:scale-110 transition">★</button>
           <button type="button" onclick="setModalStars(2)" class="star-btn text-slate-400 hover:scale-110 transition">★</button>
@@ -635,7 +711,7 @@
         </div>
         <div>
           <label class="text-xs font-bold block mb-1">جدولة المراجعة المتباعدة:</label>
-          <select id="rating-sr-days" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-bold">
+          <select id="rating-sr-days" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-bold en-num">
             <option value="0">بدون تذكير</option>
             <option value="3">بعد 3 أيام (تثبيت)</option>
             <option value="7">بعد 7 أيام (أسبوع)</option>
@@ -645,7 +721,7 @@
       </div>
 
       <div>
-        <label class="text-xs font-bold block mb-1">💡 Clinical Pearl / تريكة إكلينيكية (تُحفظ تلقائياً في سجل التريكات وملف Anki):</label>
+        <label class="text-xs font-bold block mb-1">💡 Clinical Pearl / تريكة إكلينيكية:</label>
         <textarea id="rating-note" rows="3" placeholder="اكتب أهم نقطة إكلينيكية، جرعة دواء، أو خطوة في البروتوكول..." class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 p-3 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
       </div>
 
@@ -678,23 +754,49 @@
     </div>
   </div>
 
-  <!-- MODAL 3: OSCE & PRACTICAL SKILLS BANK -->
+  <!-- MODAL 3: OSCE & PRACTICAL SKILLS BANK (USER-DEFINED WITH DELETE & CONFIRM) -->
   <div id="osce-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-2xl w-full p-5 space-y-4 shadow-2xl max-h-[85vh] flex flex-col">
       <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
         <div>
           <h3 id="osce-modal-title" class="font-black text-base">🩺 بنك مهارات وإجراءات العملي (OSCE Skills)</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">مخصص للراوند الحالي — علّم على المهارات التي أتقنتها أو أضف مهارة لجدول اليوم</p>
+          <p class="text-xs text-slate-500 dark:text-slate-400">أضف مهارات العملي الخاصة بك لهذا الراوند وتابع إتقانها أو أضفها لجدول اليوم</p>
         </div>
         <button onclick="closeOsceModal()" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-500 hover:text-white font-bold transition">✕</button>
       </div>
 
       <div class="flex items-center gap-2">
-        <input type="text" id="new-osce-skill-input" placeholder="أضف مهارة عملي جديدة لهذا الراوند..." class="flex-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
-        <button onclick="addCustomOsceSkill()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-teal-600 hover:bg-teal-500 text-white">+ إضافة</button>
+        <input type="text" id="new-osce-skill-input" onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomOsceSkill();}" placeholder="اكتب اسم المهارة لإضافتها لقائمة OSCE..." class="flex-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        <button onclick="addCustomOsceSkill()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-teal-600 hover:bg-teal-500 text-white shrink-0">+ إضافة مهارة</button>
       </div>
 
       <div id="osce-skills-list" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 3B: ROTATION TASKS & REQUIREMENTS -->
+  <div id="tasks-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-2xl w-full p-5 space-y-4 shadow-2xl max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div>
+          <h3 id="tasks-modal-title" class="font-black text-base">✅ تاسكات ومتطلبات الراوند (Rotation Tasks & Logbook)</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">سجّل التاسكات المطلوبة منك في الراوند (شيتات، عروض، حضور، تسليمات) وتابع إنجازها</p>
+        </div>
+        <button onclick="closeRotationTasksModal()" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-500 hover:text-white font-bold transition">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+        <input type="text" id="new-task-title-input" onkeydown="if(event.key==='Enter'){event.preventDefault();addRotationTask();}" placeholder="اكتب التاسك أو المطلوب في الراوند..." class="sm:col-span-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        <select id="new-task-type-select" class="rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-2.5 py-2 text-xs font-bold">
+          <option value="task">📋 تاسك / تكليف</option>
+          <option value="skill">🩺 مهارة مطلوبة</option>
+          <option value="presentation">🎤 برزنتيشن / حالة</option>
+          <option value="exam">📝 كويز / تقييم</option>
+        </select>
+        <button onclick="addRotationTask()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-blue-600 hover:bg-blue-500 text-white">+ إضافة</button>
+      </div>
+
+      <div id="rotation-tasks-list" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
     </div>
   </div>
 
@@ -717,14 +819,14 @@
           </div>
           <div>
             <label class="font-bold block mb-1">العمر والجنس:</label>
-            <input type="text" id="case-age-sex" required placeholder="45M / 32F" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 font-mono ltr" />
+            <input type="text" id="case-age-sex" required placeholder="45M / 32F" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 en-num ltr" />
           </div>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="font-bold block mb-1">العلامات الحيوية (Vitals):</label>
-            <input type="text" id="case-vitals" placeholder="BP 90/60, HR 118, SpO2 94%" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 font-mono ltr" />
+            <input type="text" id="case-vitals" placeholder="BP 90/60, HR 118, SpO2 94%" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 en-num ltr" />
           </div>
           <div>
             <label class="font-bold block mb-1">التشخيص المبدئي (Provisional Diagnosis):</label>
@@ -750,42 +852,72 @@
     </div>
   </div>
 
-  <!-- MODAL 5: ROTATION SETTINGS (EXAM DATES COUNTDOWN) & NEW ROTATION -->
+  <!-- MODAL 5: ROTATION SETTINGS (EXAM TOGGLES, BOOKS MANAGER, SUBJECTS) & NEW ROTATION -->
   <div id="rotation-settings-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl max-h-[90vh] flex flex-col">
       <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
-        <h3 id="rot-modal-heading" class="font-black text-base">⚙️ إعدادات الراوند ومواعيد الامتحانات</h3>
+        <h3 id="rot-modal-heading" class="font-black text-base">⚙️ إعدادات الراوند والكتب ومواعيد الامتحانات</h3>
         <button onclick="closeRotationSettingsModal()" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-500 hover:text-white font-bold transition">✕</button>
       </div>
 
-      <form onsubmit="saveRotationSettings(event)" class="space-y-3 text-xs">
+      <form onsubmit="saveRotationSettings(event)" class="flex-1 overflow-y-auto space-y-3.5 text-xs pr-1">
         <input type="hidden" id="rot-edit-mode" value="edit" />
-        <div>
-          <label class="font-bold block mb-1">اسم الراوند (عربي / إنجليزي):</label>
-          <input type="text" id="rot-name-input" required placeholder="مثال: راوند الطوارئ — Emergency Medicine" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 font-bold" />
-        </div>
-
-        <div>
-          <label class="font-bold block mb-1">اللون المميز للراوند:</label>
-          <select id="rot-color-input" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 font-bold">
-            <option value="#ef4444">🔴 أحمر طوارئ (Emergency Red)</option>
-            <option value="#06b6d4">🔵 سماوي (Cyan / Clinical)</option>
-            <option value="#10b981">🟢 أخضر زمردي (Emerald)</option>
-            <option value="#8b5cf6">🟣 بنفسجي (Purple)</option>
-            <option value="#f59e0b">🟠 برتقالي ذهبي (Amber)</option>
-            <option value="#ec4899">🌸 وردي (OB/GYN Pink)</option>
-          </select>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3 pt-1">
-          <div>
-            <label class="font-bold block mb-1">📅 تاريخ امتحان النظري:</label>
-            <input type="date" id="rot-theo-exam-input" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 font-mono ltr" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="sm:col-span-2">
+            <label class="font-bold block mb-1">اسم الراوند (عربي / إنجليزي):</label>
+            <input type="text" id="rot-name-input" required placeholder="مثال: راوند الطوارئ — Emergency Medicine" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 font-bold" />
           </div>
           <div>
-            <label class="font-bold block mb-1">🩺 تاريخ امتحان العملي / OSCE:</label>
-            <input type="date" id="rot-osce-exam-input" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 font-mono ltr" />
+            <label class="font-bold block mb-1">اللون المميز:</label>
+            <select id="rot-color-input" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-2.5 py-2 font-bold">
+              <option value="#ef4444">🔴 أحمر طوارئ</option>
+              <option value="#06b6d4">🔵 سماوي</option>
+              <option value="#10b981">🟢 أخضر زمردي</option>
+              <option value="#8b5cf6">🟣 بنفسجي</option>
+              <option value="#f59e0b">🟠 برتقالي ذهبي</option>
+              <option value="#ec4899">🌸 وردي</option>
+            </select>
           </div>
+        </div>
+
+        <!-- Exam Countdown Wi-Fi Style Toggles -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <!-- Theoretical Exam Toggle Card -->
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold">📘 مؤقت امتحان النظري</span>
+              <div id="rot-theo-exam-switch" onclick="toggleExamTimerSwitch('theo')" class="wifi-toggle" role="switch">
+                <span class="wifi-toggle-knob"></span>
+              </div>
+              <input type="checkbox" id="rot-theo-exam-enabled" class="hidden" />
+            </div>
+            <input type="date" id="rot-theo-exam-input" class="w-full rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 en-num ltr" />
+          </div>
+
+          <!-- Practical / OSCE Exam Toggle Card -->
+          <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold">🩺 مؤقت امتحان العملي</span>
+              <div id="rot-osce-exam-switch" onclick="toggleExamTimerSwitch('osce')" class="wifi-toggle" role="switch">
+                <span class="wifi-toggle-knob"></span>
+              </div>
+              <input type="checkbox" id="rot-osce-exam-enabled" class="hidden" />
+            </div>
+            <input type="date" id="rot-osce-exam-input" class="w-full rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 en-num ltr" />
+          </div>
+        </div>
+
+        <!-- Books Management Section inside Settings -->
+        <div class="p-3.5 rounded-xl bg-amber-500/5 border border-amber-500/25 space-y-2.5">
+          <div class="font-black text-amber-600 dark:text-amber-300 flex items-center justify-between">
+            <span>📚 الكتب الدراسية والمراجع الخاصة بالراوند</span>
+            <span id="settings-books-count" class="en-num text-[11px] px-2 py-0.5 rounded bg-amber-500/15">0</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" id="new-book-name-input" onkeydown="if(event.key==='Enter'){event.preventDefault();addBookInSettings();}" placeholder="اكتب اسم الكتاب (مثال: كتاب القسم، Davidson, Kumar)..." class="flex-1 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs" />
+            <button type="button" onclick="addBookInSettings()" class="px-3 py-1.5 rounded-xl font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 shrink-0">+ إضافة كتاب</button>
+          </div>
+          <div id="settings-books-list" class="space-y-1.5 max-h-36 overflow-y-auto"></div>
         </div>
 
         <div>
@@ -793,7 +925,7 @@
           <input type="text" id="rot-subjects-input" placeholder="Trauma & ATLS, Cardiac ACLS, Toxicology" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 ltr text-right" />
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-2">
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
           <button type="button" onclick="closeRotationSettingsModal()" class="px-4 py-2 rounded-xl font-bold bg-slate-200 dark:bg-slate-800">إلغاء</button>
           <button type="submit" class="px-5 py-2 rounded-xl font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white">حفظ الإعدادات</button>
         </div>
@@ -806,15 +938,15 @@
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-xl w-full p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
         <div>
-          <h3 class="font-black text-base">📦 مشاركة قوالب الراوندات (Rotation Templates & Shared Decks)</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">صدّر جدول محاضرات ومهارات OSCE للراوند الحالي (بدون أوقاتك الشخصية) لمشاركته مع زملاء الدفعة</p>
+          <h3 class="font-black text-base">📦 مشاركة قوالب الراوندات (Rotation Templates)</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">صدّر جدول محاضرات ومهارات OSCE للراوند الحالي لمشاركته مع زملاء الدفعة</p>
         </div>
         <button onclick="closeTemplatesModal()" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-500 hover:text-white font-bold transition">✕</button>
       </div>
 
       <div class="space-y-3 text-xs">
         <div class="p-3.5 rounded-xl bg-purple-500/10 border border-purple-500/25 space-y-2">
-          <div class="font-extrabold text-purple-600 dark:text-purple-300">1. تصدير الراوند الحالي كقالب جاهز للمشاركة:</div>
+          <div class="font-extrabold text-purple-600 dark:text-purple-300"><span class="en-num">1.</span> تصدير الراوند الحالي كقالب جاهز للمشاركة:</div>
           <div class="flex items-center gap-2">
             <button onclick="copyRotationTemplateCode()" class="flex-1 py-2 px-3 rounded-xl font-extrabold bg-purple-600 hover:bg-purple-500 text-white transition">
               📋 نسخ كود القالب
@@ -826,7 +958,7 @@
         </div>
 
         <div class="p-3.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 space-y-2">
-          <div class="font-extrabold">2. استيراد قالب راوند جاهز من زميل أو من الإدارة:</div>
+          <div class="font-extrabold"><span class="en-num">2.</span> استيراد قالب راوند جاهز من زميل أو من الإدارة:</div>
           <textarea id="template-import-textarea" rows="4" placeholder="الصق كود القالب (JSON) هنا ثم اضغط استيراد لإنشاء الراوند بكل محاضراته ومهاراته فوراً..." class="w-full rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 p-2.5 font-mono text-[11px] ltr"></textarea>
           <div class="flex items-center gap-2">
             <button onclick="importRotationTemplateFromText()" class="flex-1 py-2.5 px-3 rounded-xl font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white transition">
@@ -842,7 +974,7 @@
     </div>
   </div>
 
-  <!-- MODAL 7: MASTER USER PROFILE (ALL ROTATIONS OVERVIEW) -->
+  <!-- MODAL 7: MASTER USER PROFILE -->
   <div id="master-profile-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-2xl w-full p-5 space-y-4 shadow-2xl max-h-[85vh] flex flex-col">
       <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
@@ -871,7 +1003,6 @@
       </div>
 
       <div class="flex-1 overflow-y-auto space-y-5 pr-1 text-xs">
-        <!-- Control Row: Registration Lock + Global Announcement -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
             <div class="font-black text-sm">🔐 التحكم في التسجيل العام</div>
@@ -885,13 +1016,12 @@
           <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
             <div class="font-black text-sm">📢 إرسال تنبيه عام لجميع المستخدمين</div>
             <div class="flex items-center gap-2">
-              <input type="text" id="admin-announcement-input" placeholder="مثال: تم تحديث قائمة مهارات عملي الطوارئ..." class="flex-1 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2" />
+              <input type="text" id="admin-announcement-input" placeholder="اكتب نص التنبيه العام..." class="flex-1 rounded-xl bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-3 py-2" />
               <button onclick="publishAdminAnnouncement()" class="px-3.5 py-2 rounded-xl font-extrabold bg-indigo-600 hover:bg-indigo-500 text-white shrink-0">نشر</button>
             </div>
           </div>
         </div>
 
-        <!-- Users Management & Monitoring Table -->
         <div class="space-y-2">
           <div class="flex items-center justify-between">
             <h4 class="font-black text-sm">👥 المستخدمون وطلبات الموافقة ومراقبة النشاط</h4>
@@ -914,10 +1044,9 @@
           </div>
         </div>
 
-        <!-- Security Audit Logs -->
         <div class="space-y-2">
           <h4 class="font-black text-sm">📜 سجل الأمان والمراقبة (Security Audit Logs)</h4>
-          <div id="admin-security-logs" class="max-h-40 overflow-y-auto rounded-xl bg-slate-950 text-slate-300 p-3 font-mono text-[11px] space-y-1 border border-slate-800"></div>
+          <div id="admin-security-logs" class="max-h-40 overflow-y-auto rounded-xl bg-slate-950 text-slate-300 p-3 en-num text-[11px] space-y-1 border border-slate-800"></div>
         </div>
       </div>
     </div>
@@ -930,7 +1059,7 @@
       <p id="confirm-message" class="text-xs text-slate-600 dark:text-slate-300"></p>
       <div class="flex items-center justify-end gap-2">
         <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800">إلغاء</button>
-        <button id="confirm-yes-btn" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white">تأكيد</button>
+        <button id="confirm-yes-btn" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white">تأكيد الحذف</button>
       </div>
     </div>
   </div>
@@ -940,7 +1069,7 @@
 
   <script>
     // =========================================================================
-    // 1. إعدادات FIREBASE (استبدل القيم التالية بمفاتيح مشروعك من Firebase Console)
+    // 1. إعدادات FIREBASE
     // =========================================================================
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyCKgxT051iAjs5e0GEYcEZqI-sADlKNYA4",
@@ -966,7 +1095,7 @@
     }
 
     // =========================================================================
-    // 2. PWA MANIFEST & SERVICE WORKER DYNAMIC REGISTRATION
+    // 2. PWA MANIFEST & SERVICE WORKER
     // =========================================================================
     let deferredPrompt = null;
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -992,18 +1121,6 @@
         link.rel = 'manifest';
         link.href = URL.createObjectURL(blob);
         document.head.appendChild(link);
-
-        if ('serviceWorker' in navigator && location.protocol === 'https:') {
-          const swCode = `
-            const CACHE = 'medstudy-os-v1';
-            self.addEventListener('install', e => self.skipWaiting());
-            self.addEventListener('fetch', e => {
-              e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
-            });
-          `;
-          const swBlob = new Blob([swCode], { type: 'application/javascript' });
-          navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
-        }
       } catch (e) {}
     }
 
@@ -1017,7 +1134,7 @@
     }
 
     // =========================================================================
-    // 3. DEFAULT CLINICAL ROTATIONS SEED DATA
+    // 3. DEFAULT CLINICAL ROTATIONS SEED DATA (OSCE SKILLS EMPTY BY DEFAULT)
     // =========================================================================
     function getLocalTodayISO() {
       const now = new Date();
@@ -1042,17 +1159,14 @@
         id: 'rot_er',
         name: 'راوند الطوارئ — Emergency Medicine',
         color: '#ef4444',
+        theoExamEnabled: true,
         theoExamDate: addDaysToISO(getLocalTodayISO(), 14),
+        osceExamEnabled: true,
         osceExamDate: addDaysToISO(getLocalTodayISO(), 18),
+        books: ['كتاب القسم — Emergency', 'Tintinalli Emergency Medicine'],
         subjects: ['Trauma & ATLS', 'Cardiac ACLS', 'Shock & Resuscitation', 'Toxicology', 'Airway & Ventilation', 'ECG & Arrhythmias', 'ABG & Electrolytes'],
-        osceSkills: [
-          { id: 'er_1', name: 'CPR & Adult ACLS Defibrillation', category: 'Cardiac ACLS', mastered: true },
-          { id: 'er_2', name: 'Airway Management & Endotracheal Intubation', category: 'Airway & Ventilation', mastered: true },
-          { id: 'er_3', name: 'ABG & Acid-Base Rapid Interpretation', category: 'ABG & Electrolytes', mastered: false },
-          { id: 'er_4', name: '12-Lead ECG Emergency Reading (STEMI / Arrhythmias)', category: 'ECG & Arrhythmias', mastered: false },
-          { id: 'er_5', name: 'E-FAST Trauma Ultrasound Protocol', category: 'Trauma & ATLS', mastered: false },
-          { id: 'er_6', name: 'Cervical Spine Immobilization & Log-Roll', category: 'Trauma & ATLS', mastered: true }
-        ],
+        osceSkills: [],
+        tasks: [],
         cases: [
           {
             id: 'case_1',
@@ -1070,95 +1184,98 @@
         id: 'rot_ortho',
         name: 'راوند العظام — Orthopaedics & Traumatology',
         color: '#06b6d4',
+        theoExamEnabled: false,
         theoExamDate: '',
+        osceExamEnabled: false,
         osceExamDate: '',
+        books: ['كتاب القسم — Orthopaedics', 'Apley Orthopaedics'],
         subjects: ['Upper Limb Fractures', 'Lower Limb Fractures', 'Pelvic & Spine Trauma', 'Bone Tumors', 'Pediatric Orthopaedics', 'Joint Infections'],
-        osceSkills: [
-          { id: 'or_1', name: 'Upper & Lower Limb Plaster Cast Application', category: 'Trauma', mastered: false },
-          { id: 'or_2', name: 'Shoulder Dislocation Reduction Techniques', category: 'Upper Limb', mastered: false },
-          { id: 'or_3', name: 'Orthopaedic X-Ray Reading (Salter-Harris & Fractures)', category: 'Radiology', mastered: false },
-          { id: 'or_4', name: 'Knee & Shoulder Clinical Examination', category: 'Examination', mastered: false }
-        ],
+        osceSkills: [],
+        tasks: [],
         cases: []
       },
       {
         id: 'rot_derma',
         name: 'راوند الجلدية — Dermatology & Andrology',
         color: '#ec4899',
+        theoExamEnabled: false,
         theoExamDate: '',
+        osceExamEnabled: false,
         osceExamDate: '',
+        books: ['كتاب القسم — Dermatology'],
         subjects: ['Papulosquamous Disorders', 'Vesiculobullous Diseases', 'Bacterial & Fungal Infections', 'Eczema & Dermatitis', 'STIs & Andrology'],
-        osceSkills: [
-          { id: 'de_1', name: 'Skin Lesion Morphology Description (Primary & Secondary)', category: 'Clinical', mastered: false },
-          { id: 'de_2', name: 'KOH Preparation & Wood Lamp Examination', category: 'Diagnostics', mastered: false },
-          { id: 'de_3', name: 'Cryotherapy & Intralesional Injection Principles', category: 'Procedures', mastered: false }
-        ],
+        osceSkills: [],
+        tasks: [],
         cases: []
       },
       {
         id: 'rot_trop',
         name: 'طب المناطق الحارة — Tropical Medicine',
         color: '#10b981',
+        theoExamEnabled: false,
         theoExamDate: '',
+        osceExamEnabled: false,
         osceExamDate: '',
+        books: ['كتاب القسم — Tropical Medicine'],
         subjects: ['Hepatology & Portal Hypertension', 'Endemic Parasites & Schistosomiasis', 'Acute Febrile Illnesses', 'GI Bleeding & Ascites'],
-        osceSkills: [
-          { id: 'tr_1', name: 'Abdominal Examination for Organomegaly & Ascites', category: 'Examination', mastered: false },
-          { id: 'tr_2', name: 'Diagnostic & Therapeutic Paracentesis Steps', category: 'Procedures', mastered: false }
-        ],
+        osceSkills: [],
+        tasks: [],
         cases: []
       },
       {
         id: 'rot_obgyn',
         name: 'النساء والتوليد — OB/GYN',
         color: '#f59e0b',
+        theoExamEnabled: false,
         theoExamDate: '',
+        osceExamEnabled: false,
         osceExamDate: '',
+        books: ['كتاب القسم — OB/GYN', 'Ten Teachers'],
         subjects: ['Antenatal Care & High-Risk Pregnancy', 'Obstetric Hemorrhage', 'Preeclampsia & Eclampsia', 'Normal & Abnormal Labor', 'Gynecological Oncology'],
-        osceSkills: [
-          { id: 'ob_1', name: 'Leopold Maneuvers & Obstetric Abdominal Exam', category: 'Obstetrics', mastered: false },
-          { id: 'ob_2', name: 'Partogram Interpretation & CTG Reading', category: 'Labor', mastered: false },
-          { id: 'ob_3', name: 'Active Management of Third Stage of Labor (AMTSL)', category: 'Emergency', mastered: false }
-        ],
+        osceSkills: [],
+        tasks: [],
         cases: []
       },
       {
         id: 'rot_peds',
         name: 'طب الأطفال — Pediatrics',
         color: '#8b5cf6',
+        theoExamEnabled: false,
         theoExamDate: '',
+        osceExamEnabled: false,
         osceExamDate: '',
+        books: ['كتاب القسم — Pediatrics', 'Nelson Essentials'],
         subjects: ['Neonatology', 'Pediatric Cardiology', 'Pediatric Respiratory', 'Growth & Nutrition', 'Pediatric Nephrology'],
-        osceSkills: [
-          { id: 'pe_1', name: 'Neonatal Resuscitation Program (NRP) Algorithm', category: 'Neonatology', mastered: false },
-          { id: 'pe_2', name: 'Growth Chart Plotting & Anthropometry', category: 'Nutrition', mastered: false }
-        ],
+        osceSkills: [],
+        tasks: [],
         cases: []
       },
       {
         id: 'rot_ophth',
         name: 'طب وجراحة العيون — Ophthalmology',
         color: '#3b82f6',
+        theoExamEnabled: false,
         theoExamDate: '',
+        osceExamEnabled: false,
         osceExamDate: '',
+        books: ['كتاب القسم — Ophthalmology', 'Kanski Clinical Ophthalmology'],
         subjects: ['Red Eye & Conjunctivitis', 'Glaucoma', 'Cataract & Lens', 'Retina & Optic Nerve', 'Ocular Trauma'],
-        osceSkills: [
-          { id: 'op_1', name: 'Visual Acuity & Pupillary Light Reflex Assessment', category: 'Examination', mastered: false },
-          { id: 'op_2', name: 'Direct Ophthalmoscopy & Fundus Examination', category: 'Fundus', mastered: false }
-        ],
+        osceSkills: [],
+        tasks: [],
         cases: []
       },
       {
         id: 'rot_forensic',
         name: 'الطب الشرعي والسموم — Forensic & Toxicology',
         color: '#64748b',
+        theoExamEnabled: false,
         theoExamDate: '',
+        osceExamEnabled: false,
         osceExamDate: '',
+        books: ['كتاب القسم — Forensic & Toxicology'],
         subjects: ['Thanatology & Postmortem Changes', 'Wounds & Firearm Injuries', 'Asphyxia', 'General Toxicology & Antidotes', 'Organophosphate & Corrosives'],
-        osceSkills: [
-          { id: 'fo_1', name: 'Toxicology Antidotes & Decontamination Protocol', category: 'Toxicology', mastered: false },
-          { id: 'fo_2', name: 'Medico-Legal Wound Report Writing', category: 'Forensic', mastered: false }
-        ],
+        osceSkills: [],
+        tasks: [],
         cases: []
       }
     ];
@@ -1166,8 +1283,8 @@
     // =========================================================================
     // 4. APPLICATION STATE & STORAGE ENGINE
     // =========================================================================
-    const LOCAL_DB_KEY = 'medstudy_os_local_db_v1';
-    let currentUser = null; // { uid, fullName, username, email, role: 'admin'|'user', status: 'approved'|'pending'|'suspended', isDemo }
+    const LOCAL_DB_KEY = 'medstudy_os_local_db_v2';
+    let currentUser = null;
     let currentDate = getLocalTodayISO();
     let sectionFilter = 'all';
     let statsScope = 'today';
@@ -1179,6 +1296,8 @@
     let activeTimer = { rotationId: null, date: null, rowId: null, mode: null };
     let timerInterval = null;
     let syncDebounceTimer = null;
+    let tempSettingsBooks = [];
+    let offlineDemoSwitchOn = false;
 
     let systemMeta = {
       registrationOpen: true,
@@ -1200,16 +1319,19 @@
           id: p.id,
           name: p.name,
           color: p.color,
+          theoExamEnabled: Boolean(p.theoExamEnabled),
           theoExamDate: p.theoExamDate || '',
+          osceExamEnabled: Boolean(p.osceExamEnabled),
           osceExamDate: p.osceExamDate || '',
+          books: [...(p.books || [])],
           subjects: [...p.subjects],
-          osceSkills: JSON.parse(JSON.stringify(p.osceSkills || [])),
+          osceSkills: [],
+          tasks: [],
           cases: JSON.parse(JSON.stringify(p.cases || [])),
           days: {}
         };
       });
 
-      // Seed sample study rows in Emergency Medicine so user sees rich UI right away
       rotations['rot_er'].days[yesterday] = {
         startingAt: '10:00',
         finishingAt: '14:00',
@@ -1221,6 +1343,9 @@
             section: 'theoretical',
             subject: 'Shock & Resuscitation',
             lecture: 'Types of Shock & Fluid Resuscitation Protocols',
+            bookName: 'كتاب القسم — Emergency',
+            pageFrom: '45',
+            pageTo: '58',
             activePhase: 'lecture',
             times: { lecture: 3600, revision: 900, questions: 1200 },
             sprintTargetSec: 0,
@@ -1244,6 +1369,9 @@
             section: 'theoretical',
             subject: 'Trauma & ATLS',
             lecture: 'Primary & Secondary Survey (ABCDE Protocol)',
+            bookName: 'كتاب القسم — Emergency',
+            pageFrom: '12',
+            pageTo: '26',
             activePhase: 'lecture',
             times: { lecture: 2700, revision: 900, questions: 900 },
             sprintTargetSec: 0,
@@ -1258,6 +1386,9 @@
             section: 'theoretical',
             subject: 'Cardiac ACLS',
             lecture: 'Acute Coronary Syndrome (STEMI & NSTEMI Management)',
+            bookName: 'Tintinalli Emergency Medicine',
+            pageFrom: '310',
+            pageTo: '328',
             activePhase: 'questions',
             times: { lecture: 2400, revision: 600, questions: 1500 },
             sprintTargetSec: 1500,
@@ -1272,6 +1403,9 @@
             section: 'practical',
             subject: 'ECG & Arrhythmias',
             lecture: 'تطبيق عملي: قراءة رسم القلب لحالات الطوارئ و Tachyarrhythmias',
+            bookName: '',
+            pageFrom: '',
+            pageTo: '',
             activePhase: 'lecture',
             times: { lecture: 1800, revision: 600, questions: 900 },
             sprintTargetSec: 0,
@@ -1292,10 +1426,19 @@
 
     function getActiveRotation() {
       const rotId = userWorkspace.settings.activeRotationId;
-      if (rotId && userWorkspace.rotations[rotId]) return userWorkspace.rotations[rotId];
-      const firstId = Object.keys(userWorkspace.rotations)[0];
-      userWorkspace.settings.activeRotationId = firstId;
-      return userWorkspace.rotations[firstId];
+      let rot = (rotId && userWorkspace.rotations[rotId]) ? userWorkspace.rotations[rotId] : null;
+      if (!rot) {
+        const firstId = Object.keys(userWorkspace.rotations)[0];
+        userWorkspace.settings.activeRotationId = firstId;
+        rot = userWorkspace.rotations[firstId];
+      }
+      if (!Array.isArray(rot.books)) rot.books = [];
+      if (!Array.isArray(rot.osceSkills)) rot.osceSkills = [];
+      if (!Array.isArray(rot.tasks)) rot.tasks = [];
+      if (!Array.isArray(rot.cases)) rot.cases = [];
+      if (typeof rot.theoExamEnabled !== 'boolean') rot.theoExamEnabled = Boolean(rot.theoExamDate);
+      if (typeof rot.osceExamEnabled !== 'boolean') rot.osceExamEnabled = Boolean(rot.osceExamDate);
+      return rot;
     }
 
     function ensureDayInRotation(rot, dateStr) {
@@ -1335,9 +1478,22 @@
       } catch (e) {}
     }
 
+    function formatEnDateTimeNow() {
+      const now = new Date();
+      return now.toLocaleString('en-GB', {
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: false
+      });
+    }
+
     function addSecurityLog(actionText, actorEmail = '') {
       const entry = {
-        time: new Date().toLocaleString('ar-EG'),
+        time: formatEnDateTimeNow(),
         actor: actorEmail || (currentUser && currentUser.email) || 'System',
         action: actionText
       };
@@ -1360,12 +1516,11 @@
       if (db.users[currentUser.uid]) {
         db.users[currentUser.uid].activeRotationName = getActiveRotation().name;
         db.users[currentUser.uid].totalStudySeconds = calculateUserGrandTotalSeconds(userWorkspace);
-        db.users[currentUser.uid].lastSeen = new Date().toLocaleString('ar-EG');
+        db.users[currentUser.uid].lastSeen = formatEnDateTimeNow();
       }
       saveLocalDb(db);
 
       if (fbDb && !currentUser.isDemo) {
-        updateSyncBadge('syncing');
         clearTimeout(syncDebounceTimer);
         syncDebounceTimer = setTimeout(async () => {
           try {
@@ -1374,33 +1529,10 @@
             await fbDb.collection('users').doc(currentUser.uid).set({
               activeRotationName: rot.name,
               totalStudySeconds: calculateUserGrandTotalSeconds(userWorkspace),
-              lastSeen: new Date().toLocaleString('ar-EG')
+              lastSeen: formatEnDateTimeNow()
             }, { merge: true });
-            updateSyncBadge('synced');
-          } catch (e) {
-            updateSyncBadge('offline');
-          }
+          } catch (e) {}
         }, 800);
-      } else {
-        updateSyncBadge('local');
-      }
-    }
-
-    function updateSyncBadge(state) {
-      const badge = document.getElementById('cloud-sync-badge');
-      if (!badge) return;
-      if (state === 'syncing') {
-        badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 border border-amber-500/25';
-        badge.textContent = '↻ جاري المزامنة...';
-      } else if (state === 'synced') {
-        badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 border border-emerald-500/25';
-        badge.textContent = '● متزامن سحابياً';
-      } else if (state === 'local') {
-        badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-500 border border-cyan-500/25';
-        badge.textContent = '● حفظ محلي نشط';
-      } else {
-        badge.className = 'text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-500 border border-rose-500/25';
-        badge.textContent = '○ وضع غير متصل';
       }
     }
 
@@ -1417,7 +1549,7 @@
     }
 
     // =========================================================================
-    // 5. AUTHENTICATION, APPROVAL GATE & DEMO MODE
+    // 5. AUTHENTICATION, APPROVAL GATE & OFFLINE DEMO WIFI SWITCH
     // =========================================================================
     function switchAuthTab(tab) {
       const isLogin = tab === 'login';
@@ -1429,6 +1561,31 @@
       document.getElementById('tab-register-btn').className = !isLogin
         ? 'py-2 rounded-lg bg-cyan-600 text-white transition'
         : 'py-2 rounded-lg text-slate-400 hover:text-white transition';
+    }
+
+    function updateOfflineDemoSwitchUI(isOn) {
+      offlineDemoSwitchOn = isOn;
+      const sw = document.getElementById('offline-demo-switch');
+      const txt = document.getElementById('offline-demo-status-text');
+      if (sw) {
+        sw.classList.toggle('active', isOn);
+        sw.setAttribute('aria-checked', String(isOn));
+      }
+      if (txt) {
+        txt.textContent = isOn
+          ? 'مُفعّل — جاري فتح مساحة العمل المحلية...'
+          : 'مُعطّل — اضغط للتشغيل الفوري بدون إنترنت';
+      }
+    }
+
+    function toggleOfflineDemoSwitch() {
+      const nextState = !offlineDemoSwitchOn;
+      updateOfflineDemoSwitchUI(nextState);
+      if (nextState) {
+        setTimeout(() => {
+          enterLocalDemoMode();
+        }, 180);
+      }
     }
 
     function enterLocalDemoMode() {
@@ -1444,7 +1601,7 @@
           status: 'approved',
           activeRotationName: PRESET_ROTATIONS[0].name,
           totalStudySeconds: 12600,
-          lastSeen: new Date().toLocaleString('ar-EG')
+          lastSeen: formatEnDateTimeNow()
         };
         db.workspaces[demoUid] = createInitialWorkspace();
         saveLocalDb(db);
@@ -1454,9 +1611,9 @@
       userWorkspace = db.workspaces[demoUid] || createInitialWorkspace();
       systemMeta = db.meta || { registrationOpen: true, announcement: '' };
 
-      addSecurityLog('دخول بوضع التشغيل المحلي السريع', currentUser.email);
+      addSecurityLog('تشغيل وضع التجربة الاوفلاين', currentUser.email);
       launchMainWorkspace();
-      showToast('مرحباً بك في MedStudy OS (وضع الحفظ المحلي نشط) 🩺', 'success');
+      showToast('تم تفعيل وضع التجربة الاوفلاين بنجاح ⚡', 'success');
     }
 
     async function handleLoginSubmit(e) {
@@ -1465,12 +1622,11 @@
       const password = document.getElementById('login-password').value;
 
       if (!fbAuth || !fbDb) {
-        // Local simulation fallback if Firebase keys are not yet added
         const db = getLocalDb();
         const found = Object.values(db.users).find(u => u.email === email && u._pass === password);
         if (!found) {
           addSecurityLog('محاولة دخول فاشلة: ' + email, email);
-          showToast('بيانات الدخول غير صحيحة (أو لم يتم ربط Firebase بعد)', 'error');
+          showToast('بيانات الدخول غير صحيحة', 'error');
           return;
         }
         currentUser = { ...found, isDemo: true };
@@ -1524,7 +1680,7 @@
           status: isFirstUser ? 'approved' : 'pending',
           activeRotationName: PRESET_ROTATIONS[0].name,
           totalStudySeconds: 0,
-          lastSeen: new Date().toLocaleString('ar-EG')
+          lastSeen: formatEnDateTimeNow()
         };
         db.users[uid] = newUserObj;
         db.workspaces[uid] = createInitialWorkspace();
@@ -1535,7 +1691,7 @@
         if (isFirstUser) {
           userWorkspace = db.workspaces[uid];
           launchMainWorkspace();
-          showToast('تم إنشاء حساب المدير العام (Super Admin) بنجاح 🛡️', 'success');
+          showToast('تم إنشاء الحساب بنجاح 🛡️', 'success');
         } else {
           showPendingScreen();
         }
@@ -1543,20 +1699,31 @@
       }
 
       try {
-        // Check if registration is open in Firestore
-        const metaDoc = await fbDb.collection('system').doc('meta').get();
-        const metaData = metaDoc.exists ? metaDoc.data() : { registrationOpen: true };
-        const usersSnap = await fbDb.collection('users').limit(1).get();
-        const isFirstUser = usersSnap.empty;
+        showToast('جاري إنشاء الحساب...', 'info');
+        const cred = await fbAuth.createUserWithEmailAndPassword(email, password);
+        const uid = cred.user.uid;
 
-        if (!isFirstUser && metaData.registrationOpen === false) {
+        let registrationOpen = true;
+        try {
+          const metaSnap = await fbDb.collection('system').doc('meta').get();
+          if (metaSnap.exists && metaSnap.data().registrationOpen === false) {
+            registrationOpen = false;
+          }
+        } catch (_) {}
+
+        let isFirstUser = false;
+        try {
+          const usersSnap = await fbDb.collection('users').limit(1).get();
+          isFirstUser = usersSnap.empty;
+        } catch (_) {
+          isFirstUser = true;
+        }
+
+        if (!isFirstUser && !registrationOpen) {
+          await cred.user.delete().catch(() => {});
           showToast('عذراً، التسجيل العام مغلق حالياً من قبل مدير النظام 🔒', 'error');
           return;
         }
-
-        showToast('جاري إنشاء الحساب السحابي...', 'info');
-        const cred = await fbAuth.createUserWithEmailAndPassword(email, password);
-        const uid = cred.user.uid;
 
         const userProfile = {
           uid,
@@ -1567,17 +1734,22 @@
           status: isFirstUser ? 'approved' : 'pending',
           activeRotationName: PRESET_ROTATIONS[0].name,
           totalStudySeconds: 0,
-          lastSeen: new Date().toLocaleString('ar-EG')
+          lastSeen: formatEnDateTimeNow()
         };
 
         await fbDb.collection('users').doc(uid).set(userProfile);
+
         if (isFirstUser) {
-          await fbDb.collection('system').doc('meta').set({ registrationOpen: true, announcement: '' }, { merge: true });
+          await fbDb.collection('system').doc('meta').set(
+            { registrationOpen: true, announcement: '' },
+            { merge: true }
+          );
         }
+
         const initialWs = createInitialWorkspace();
         await fbDb.collection('workspaces').doc(uid).set(initialWs);
 
-        addSecurityLog(`تسجيل حساب سحابي جديد (${userProfile.role})`, email);
+        await addSecurityLog(`تسجيل حساب جديد (${userProfile.role})`, email);
         await loadFirebaseUserProfile(cred.user);
       } catch (err) {
         showToast('خطأ في التسجيل: ' + err.message, 'error');
@@ -1603,7 +1775,7 @@
       const wsDoc = await fbDb.collection('workspaces').doc(fbUser.uid).get();
       userWorkspace = wsDoc.exists ? wsDoc.data() : createInitialWorkspace();
 
-      addSecurityLog('تسجيل دخول سحابي ناجح', currentUser.email);
+      addSecurityLog('تسجيل دخول ناجح', currentUser.email);
       launchMainWorkspace();
     }
 
@@ -1638,6 +1810,7 @@
         fbAuth.signOut().catch(() => {});
       }
       currentUser = null;
+      updateOfflineDemoSwitchUI(false);
       document.getElementById('main-app-shell').classList.add('hidden');
       document.getElementById('auth-gate-screen').classList.remove('hidden');
       document.getElementById('auth-forms-wrapper').classList.remove('hidden');
@@ -1659,7 +1832,7 @@
     }
 
     // =========================================================================
-    // 6. MULTI-ROTATION SWITCHER, SETTINGS & EXAM COUNTDOWN
+    // 6. MULTI-ROTATION SWITCHER, SETTINGS, BOOKS & EXAM COUNTDOWN TOGGLES
     // =========================================================================
     function renderRotationSwitcher() {
       const select = document.getElementById('rotation-switcher-select');
@@ -1672,7 +1845,6 @@
       const dot = document.getElementById('active-rotation-dot');
       if (dot) dot.style.backgroundColor = activeRot.color || '#10b981';
 
-      // Populate subjects datalist for active rotation
       const datalist = document.getElementById('rotation-subjects-list');
       datalist.innerHTML = (activeRot.subjects || []).map(s => `<option value="${escapeHtml(s)}"></option>`).join('');
 
@@ -1688,14 +1860,74 @@
       showToast('تم الانتقال إلى: ' + userWorkspace.rotations[rotId].name, 'info');
     }
 
+    function syncExamTimerSwitchUI(type, isEnabled) {
+      const cb = document.getElementById(`rot-${type}-exam-enabled`);
+      const sw = document.getElementById(`rot-${type}-exam-switch`);
+      const dateInput = document.getElementById(`rot-${type}-exam-input`);
+      if (cb) cb.checked = isEnabled;
+      if (sw) sw.classList.toggle('active', isEnabled);
+      if (dateInput) {
+        dateInput.disabled = !isEnabled;
+        dateInput.classList.toggle('opacity-40', !isEnabled);
+      }
+    }
+
+    function toggleExamTimerSwitch(type) {
+      const cb = document.getElementById(`rot-${type}-exam-enabled`);
+      const nextVal = !(cb && cb.checked);
+      syncExamTimerSwitchUI(type, nextVal);
+    }
+
+    function renderSettingsBooksList() {
+      const container = document.getElementById('settings-books-list');
+      const countBadge = document.getElementById('settings-books-count');
+      if (countBadge) countBadge.textContent = tempSettingsBooks.length;
+
+      if (!tempSettingsBooks.length) {
+        container.innerHTML = '<div class="text-[11px] text-slate-400 text-center py-2">لا توجد كتب مضافة لهذا الراوند بعد.</div>';
+        return;
+      }
+
+      container.innerHTML = tempSettingsBooks.map((book, idx) => `
+        <div class="flex items-center gap-2 bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700">
+          <span class="en-num text-[11px] text-slate-400 font-bold">${idx + 1}.</span>
+          <input type="text" value="${escapeHtml(book)}" oninput="tempSettingsBooks[${idx}] = this.value" class="flex-1 bg-transparent text-xs font-bold focus:outline-none" />
+          <button type="button" onclick="removeBookInSettings(${idx})" class="w-6 h-6 rounded bg-rose-500/10 hover:bg-rose-500 text-rose-500 hover:text-white font-black text-xs transition" title="حذف الكتاب">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function addBookInSettings() {
+      const input = document.getElementById('new-book-name-input');
+      const val = input.value.trim();
+      if (!val) return;
+      tempSettingsBooks.push(val);
+      input.value = '';
+      renderSettingsBooksList();
+    }
+
+    function removeBookInSettings(idx) {
+      const bookName = tempSettingsBooks[idx] || 'هذا الكتاب';
+      openConfirmModal('حذف الكتاب', `هل أنت متأكد من حذف "${bookName}" من قائمة كتب الراوند؟`, () => {
+        tempSettingsBooks.splice(idx, 1);
+        renderSettingsBooksList();
+      });
+    }
+
     function openRotationSettingsModal() {
       const rot = getActiveRotation();
-      document.getElementById('rot-modal-heading').textContent = '⚙️ إعدادات الراوند ومواعيد الامتحانات';
+      document.getElementById('rot-modal-heading').textContent = '⚙️ إعدادات الراوند والكتب ومواعيد الامتحانات';
       document.getElementById('rot-edit-mode').value = 'edit';
       document.getElementById('rot-name-input').value = rot.name;
       document.getElementById('rot-color-input').value = rot.color || '#ef4444';
       document.getElementById('rot-theo-exam-input').value = rot.theoExamDate || '';
       document.getElementById('rot-osce-exam-input').value = rot.osceExamDate || '';
+      syncExamTimerSwitchUI('theo', Boolean(rot.theoExamEnabled));
+      syncExamTimerSwitchUI('osce', Boolean(rot.osceExamEnabled));
+
+      tempSettingsBooks = [...(rot.books || [])];
+      renderSettingsBooksList();
+
       document.getElementById('rot-subjects-input').value = (rot.subjects || []).join(', ');
       document.getElementById('rotation-settings-modal').classList.remove('hidden');
     }
@@ -1707,6 +1939,12 @@
       document.getElementById('rot-color-input').value = '#10b981';
       document.getElementById('rot-theo-exam-input').value = '';
       document.getElementById('rot-osce-exam-input').value = '';
+      syncExamTimerSwitchUI('theo', false);
+      syncExamTimerSwitchUI('osce', false);
+
+      tempSettingsBooks = ['كتاب القسم'];
+      renderSettingsBooksList();
+
       document.getElementById('rot-subjects-input').value = '';
       document.getElementById('rotation-settings-modal').classList.remove('hidden');
     }
@@ -1720,8 +1958,11 @@
       const mode = document.getElementById('rot-edit-mode').value;
       const name = document.getElementById('rot-name-input').value.trim();
       const color = document.getElementById('rot-color-input').value;
+      const theoExamEnabled = document.getElementById('rot-theo-exam-enabled').checked;
+      const osceExamEnabled = document.getElementById('rot-osce-exam-enabled').checked;
       const theoExamDate = document.getElementById('rot-theo-exam-input').value;
       const osceExamDate = document.getElementById('rot-osce-exam-input').value;
+      const cleanedBooks = tempSettingsBooks.map(b => b.trim()).filter(Boolean);
       const subjects = document.getElementById('rot-subjects-input').value
         .split(',')
         .map(s => s.trim())
@@ -1733,10 +1974,14 @@
           id: newId,
           name,
           color,
+          theoExamEnabled,
           theoExamDate,
+          osceExamEnabled,
           osceExamDate,
+          books: cleanedBooks,
           subjects: subjects.length ? subjects : ['General Lectures', 'Clinical Cases'],
           osceSkills: [],
+          tasks: [],
           cases: [],
           days: {}
         };
@@ -1746,10 +1991,13 @@
         const rot = getActiveRotation();
         rot.name = name;
         rot.color = color;
+        rot.theoExamEnabled = theoExamEnabled;
         rot.theoExamDate = theoExamDate;
+        rot.osceExamEnabled = osceExamEnabled;
         rot.osceExamDate = osceExamDate;
+        rot.books = cleanedBooks;
         if (subjects.length) rot.subjects = subjects;
-        showToast('تم حفظ إعدادات الراوند ومواعيد الامتحانات ✓', 'success');
+        showToast('تم حفظ إعدادات الراوند والكتب بنجاح ✓', 'success');
       }
 
       persistUserWorkspace();
@@ -1760,7 +2008,10 @@
     function renderExamCountdownStrip() {
       const rot = getActiveRotation();
       const container = document.getElementById('exam-countdown-strip');
-      if (!rot.theoExamDate && !rot.osceExamDate) {
+      const showTheo = rot.theoExamEnabled && rot.theoExamDate;
+      const showOsce = rot.osceExamEnabled && rot.osceExamDate;
+
+      if (!showTheo && !showOsce) {
         container.innerHTML = '';
         return;
       }
@@ -1776,40 +2027,40 @@
       const unmasteredOsce = (rot.osceSkills || []).filter(s => !s.mastered).length;
       const cards = [];
 
-      if (rot.theoExamDate) {
+      if (showTheo) {
         const diffDays = Math.ceil((new Date(rot.theoExamDate) - new Date(todayIso)) / 86400000);
         const pace = diffDays > 0 ? (remainingTheoLectures / diffDays).toFixed(1) : remainingTheoLectures;
         const badgeStyle = diffDays <= 3 ? 'bg-rose-500/10 border-rose-500/35 text-rose-500' : diffDays <= 7 ? 'bg-amber-500/10 border-amber-500/35 text-amber-500' : 'bg-emerald-500/10 border-emerald-500/35 text-emerald-500';
         cards.push(`
           <div class="rounded-2xl p-3.5 border ${badgeStyle} flex items-center justify-between gap-3">
             <div>
-              <div class="text-xs font-black">📘 العد التنازلي لامتحان النظري (<span class="font-mono ltr">${rot.theoExamDate}</span>)</div>
+              <div class="text-xs font-black">📘 العد التنازلي لامتحان النظري (<span class="en-num ltr">${rot.theoExamDate}</span>)</div>
               <div class="text-[11px] opacity-85 mt-0.5">
-                المتبقي: <strong>${remainingTheoLectures}</strong> محاضرة غير مكتملة • المعدل المطلوب: <strong class="font-mono">${pace}</strong> محاضرة/يوم
+                المتبقي: <strong class="en-num">${remainingTheoLectures}</strong> محاضرة غير مكتملة • المعدل المطلوب: <strong class="en-num">${pace}</strong> محاضرة/يوم
               </div>
             </div>
             <div class="text-center px-3 py-1.5 rounded-xl bg-white/80 dark:bg-slate-950/70 shrink-0">
-              <div class="font-mono text-lg font-black">${diffDays >= 0 ? diffDays : 0}</div>
+              <div class="en-num text-lg font-black">${diffDays >= 0 ? diffDays : 0}</div>
               <div class="text-[10px] font-bold">يوم متبقي</div>
             </div>
           </div>
         `);
       }
 
-      if (rot.osceExamDate) {
+      if (showOsce) {
         const diffDays = Math.ceil((new Date(rot.osceExamDate) - new Date(todayIso)) / 86400000);
         const pace = diffDays > 0 ? (unmasteredOsce / diffDays).toFixed(1) : unmasteredOsce;
         const badgeStyle = diffDays <= 3 ? 'bg-rose-500/10 border-rose-500/35 text-rose-500' : diffDays <= 7 ? 'bg-amber-500/10 border-amber-500/35 text-amber-500' : 'bg-cyan-500/10 border-cyan-500/35 text-cyan-500';
         cards.push(`
           <div class="rounded-2xl p-3.5 border ${badgeStyle} flex items-center justify-between gap-3">
             <div>
-              <div class="text-xs font-black">🩺 العد التنازلي لامتحان العملي / OSCE (<span class="font-mono ltr">${rot.osceExamDate}</span>)</div>
+              <div class="text-xs font-black">🩺 العد التنازلي لامتحان العملي / OSCE (<span class="en-num ltr">${rot.osceExamDate}</span>)</div>
               <div class="text-[11px] opacity-85 mt-0.5">
-                المتبقي: <strong>${unmasteredOsce}</strong> مهارة عملي • المعدل المطلوب: <strong class="font-mono">${pace}</strong> مهارة/يوم
+                المتبقي: <strong class="en-num">${unmasteredOsce}</strong> مهارة عملي • المعدل المطلوب: <strong class="en-num">${pace}</strong> مهارة/يوم
               </div>
             </div>
             <div class="text-center px-3 py-1.5 rounded-xl bg-white/80 dark:bg-slate-950/70 shrink-0">
-              <div class="font-mono text-lg font-black">${diffDays >= 0 ? diffDays : 0}</div>
+              <div class="en-num text-lg font-black">${diffDays >= 0 ? diffDays : 0}</div>
               <div class="text-[10px] font-bold">يوم متبقي</div>
             </div>
           </div>
@@ -1845,7 +2096,6 @@
       document.getElementById('daily-goal-bar').style.width = pct + '%';
       document.getElementById('daily-goal-pct').textContent = pct + '%';
 
-      // Study Streak across all rotations
       let streak = 0;
       let checkDate = getLocalTodayISO();
       for (let i = 0; i < 60; i++) {
@@ -1867,16 +2117,16 @@
       }
       document.getElementById('streak-days-count').textContent = streak;
 
-      // Readiness % for active rotation
       const readiness = calculateRotationReadiness(rot);
       document.getElementById('rotation-readiness-pct').textContent = readiness + '%';
 
-      // Pearls count in active rotation
       let pearlsCount = 0;
       Object.values(rot.days || {}).forEach(d => {
         (d.rows || []).forEach(r => { if (r.note && r.note.trim()) pearlsCount++; });
       });
       document.getElementById('pearls-count-badge').textContent = pearlsCount;
+      document.getElementById('osce-count-badge').textContent = (rot.osceSkills || []).length;
+      document.getElementById('tasks-count-badge').textContent = (rot.tasks || []).length;
     }
 
     function calculateRotationReadiness(rot) {
@@ -1939,7 +2189,7 @@
       const isToday = currentDate === getLocalTodayISO();
 
       document.getElementById('display-day-name').textContent = isToday ? `${dayName} (اليوم)` : dayName;
-      document.getElementById('display-full-date').textContent = `${fullDateAr}  •  ${fullDateEn}`;
+      document.getElementById('display-full-date').innerHTML = `<span>${fullDateAr}</span> &nbsp;•&nbsp; <span class="en-num ltr">${fullDateEn}</span>`;
       document.getElementById('date-picker').value = currentDate;
 
       document.getElementById('input-starting-at').value = dayData.startingAt || '';
@@ -1961,7 +2211,6 @@
       const area = document.getElementById('smart-alerts-area');
       let html = '';
 
-      // 1) Yesterday's Handover Note
       const prevDate = addDaysToISO(currentDate, -1);
       const prevDay = rot.days && rot.days[prevDate];
       if (prevDay && prevDay.handoverNote && prevDay.handoverNote.trim()) {
@@ -1976,7 +2225,6 @@
         `;
       }
 
-      // 2) Spaced Repetition Due Lectures in this rotation
       const dueLectures = [];
       Object.entries(rot.days || {}).forEach(([dStr, dObj]) => {
         if (dStr === currentDate || !dObj.rows) return;
@@ -2004,7 +2252,7 @@
         html += `
           <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3.5 space-y-2 text-xs">
             <div class="font-black text-amber-700 dark:text-amber-300">
-              🔔 تذكير المراجعة المتباعدة (Spaced Repetition): لديك ${dueLectures.length} محاضرة مستحقة للمراجعة اليوم في هذا الراوند!
+              🔔 تذكير المراجعة المتباعدة (Spaced Repetition): لديك <span class="en-num">${dueLectures.length}</span> محاضرة مستحقة للمراجعة اليوم في هذا الراوند!
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${itemsHtml}</div>
           </div>
@@ -2028,6 +2276,9 @@
         section: srcRow.section || 'theoretical',
         subject: srcRow.subject,
         lecture: 'مراجعة متباعدة: ' + (srcRow.lecture || ''),
+        bookName: srcRow.bookName || '',
+        pageFrom: srcRow.pageFrom || '',
+        pageTo: srcRow.pageTo || '',
         activePhase: 'revision',
         times: { lecture: 0, revision: 0, questions: 0 },
         sprintTargetSec: 0,
@@ -2043,7 +2294,7 @@
     }
 
     // =========================================================================
-    // 9. TABLES (THEORETICAL, PRACTICAL & CLINICAL CASE LOGBOOK)
+    // 9. TABLES (THEORETICAL, PRACTICAL, BOOKS/PAGES & CLINICAL CASE LOGBOOK)
     // =========================================================================
     function setSectionFilter(filter) {
       sectionFilter = filter;
@@ -2061,12 +2312,16 @@
       const rot = getActiveRotation();
       const day = ensureDayInRotation(rot, currentDate);
       const defaultSubj = presetSubject || (rot.subjects && rot.subjects[0]) || 'General';
+      const defaultBook = (rot.books && rot.books[0]) || '';
 
       const newRow = {
         id: 'r_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
         section: sectionType,
         subject: defaultSubj,
         lecture: presetLecture,
+        bookName: defaultBook,
+        pageFrom: '',
+        pageTo: '',
         activePhase: 'lecture',
         times: { lecture: 0, revision: 0, questions: 0 },
         sprintTargetSec: 0,
@@ -2175,7 +2430,6 @@
           pracRows
         );
 
-        // Embedded Clinical Case Logbook Section under Practical
         html += buildClinicalCaseLogbookCard(rot);
       }
 
@@ -2197,7 +2451,7 @@
           <div class="px-4 py-3 ${headerBadgeClass} border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
             <div class="font-black text-sm sm:text-base flex items-center gap-2">
               <span>${title}</span>
-              <span class="text-xs px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-900/80 font-mono">${rows.length}</span>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-900/80 en-num">${rows.length}</span>
             </div>
             <button onclick="addNewRow('${sectionKey}')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-white dark:bg-slate-900 hover:opacity-90 shadow-sm transition no-print">
               + إضافة هنا
@@ -2208,9 +2462,9 @@
             <table class="w-full text-right border-collapse">
               <thead>
                 <tr class="bg-slate-50 dark:bg-slate-950/70 text-slate-500 dark:text-slate-400 text-xs border-b border-slate-200 dark:border-slate-800">
-                  <th class="py-3 px-3 text-center w-14 font-extrabold">#</th>
+                  <th class="py-3 px-3 text-center w-14 font-extrabold en-num">#</th>
                   <th class="py-3 px-4 min-w-[205px] font-extrabold">اسم المادة / <span class="ltr font-mono">Subject</span></th>
-                  <th class="py-3 px-4 min-w-[300px] font-extrabold">المحاضرة ووضع المذاكرة / <span class="ltr font-mono">Lecture</span></th>
+                  <th class="py-3 px-4 min-w-[330px] font-extrabold">المحاضرة والكتاب والصفحات / <span class="ltr font-mono">Lecture</span></th>
                   <th class="py-3 px-4 min-w-[345px] font-extrabold">المؤقت التفاعلي والتقييم / <span class="ltr font-mono">Timer</span></th>
                 </tr>
               </thead>
@@ -2249,18 +2503,28 @@
       } else if (row.sprintTargetSec > 0) {
         const rem = Math.max(0, row.sprintTargetSec - (row.sprintElapsedSec || 0));
         mainClockText = formatMMSS(rem);
-        clockSubLabel = `⏱️ عد تنازلي (${Math.round(row.sprintTargetSec / 60)}د) • ${getPhaseArabicLabel(row.activePhase)}`;
+        clockSubLabel = `⏱️ عد تنازلي (${Math.round(row.sprintTargetSec / 60)}m) • ${getPhaseArabicLabel(row.activePhase)}`;
       }
 
       const starsText = row.rating > 0
         ? `<span class="text-amber-400">${'★'.repeat(row.rating)}</span><span class="text-slate-400">${'★'.repeat(5 - row.rating)}</span>`
         : '<span class="text-slate-400">بدون تقييم</span>';
 
+      // Build Books Dropdown Options
+      const booksList = [...(rot.books || [])];
+      if (row.bookName && !booksList.includes(row.bookName)) {
+        booksList.unshift(row.bookName);
+      }
+      const bookOptionsHtml = [
+        `<option value="">📚 بدون كتاب محدد</option>`,
+        ...booksList.map(b => `<option value="${escapeHtml(b)}" ${row.bookName === b ? 'selected' : ''}>📖 ${escapeHtml(b)}</option>`)
+      ].join('');
+
       return `
         <tr onclick="lastFocusedRowId='${row.id}'" class="transition ${rowClass} ${zenDimClass}">
           <!-- Column 1: # -->
           <td class="py-3.5 px-3 text-center align-top">
-            <div class="w-8 h-8 mx-auto rounded-lg bg-slate-100 dark:bg-slate-800 font-mono font-black flex items-center justify-center border border-slate-200 dark:border-slate-700">
+            <div class="w-8 h-8 mx-auto rounded-lg bg-slate-100 dark:bg-slate-800 en-num font-black flex items-center justify-center border border-slate-200 dark:border-slate-700">
               ${idx + 1}
             </div>
             <button onclick="deleteRow('${row.id}')" class="mt-2 text-[11px] text-slate-400 hover:text-rose-500 font-bold transition no-print">حذف</button>
@@ -2277,10 +2541,10 @@
               <span>${starsText}</span>
               ${getStatusArabicBadge(row.status)}
             </div>
-            ${row.nextReviewDate ? `<div class="text-[10px] text-indigo-500 font-bold">📅 المراجعة القادمة: <span class="font-mono ltr">${row.nextReviewDate}</span></div>` : ''}
+            ${row.nextReviewDate ? `<div class="text-[10px] text-indigo-500 font-bold">📅 المراجعة القادمة: <span class="en-num ltr">${row.nextReviewDate}</span></div>` : ''}
           </td>
 
-          <!-- Column 3: Lecture + Section Switch + 3 Study Modes -->
+          <!-- Column 3: Lecture + Book & Pages + Section Switch + 3 Study Modes -->
           <td class="py-3.5 px-4 align-top space-y-2">
             <div class="flex items-center gap-1.5">
               <input type="text" value="${escapeHtml(row.lecture)}"
@@ -2295,15 +2559,28 @@
               </select>
             </div>
 
+            <!-- Book Selector + Page From / To -->
+            <div class="flex items-center gap-1.5 flex-wrap bg-slate-50/90 dark:bg-slate-800/60 p-1.5 rounded-xl border border-slate-200/80 dark:border-slate-700/80 text-xs">
+              <select onchange="updateRowText('${row.id}', 'bookName', this.value)" class="flex-1 min-w-[145px] rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-2 py-1 text-[11px] font-bold focus:outline-none">
+                ${bookOptionsHtml}
+              </select>
+              <div class="flex items-center gap-1 text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                <span>من ص</span>
+                <input type="number" min="1" value="${escapeHtml(row.pageFrom || '')}" oninput="updateRowText('${row.id}', 'pageFrom', this.value)" placeholder="1" class="w-14 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-1.5 py-1 text-center en-num font-bold text-slate-900 dark:text-white ltr focus:outline-none" />
+                <span>إلى ص</span>
+                <input type="number" min="1" value="${escapeHtml(row.pageTo || '')}" oninput="updateRowText('${row.id}', 'pageTo', this.value)" placeholder="15" class="w-14 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-1.5 py-1 text-center en-num font-bold text-slate-900 dark:text-white ltr focus:outline-none" />
+              </div>
+            </div>
+
             <div class="flex items-center gap-1.5 flex-wrap">
               <button onclick="setRowPhase('${row.id}', 'lecture')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${row.activePhase === 'lecture' ? 'bg-cyan-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">
-                📖 محاضرة (<span id="sub-lec-${row.id}" class="font-mono ltr">${formatMMSS(row.times.lecture)}</span>)
+                📖 محاضرة (<span id="sub-lec-${row.id}" class="en-num ltr">${formatMMSS(row.times.lecture)}</span>)
               </button>
               <button onclick="setRowPhase('${row.id}', 'revision')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${row.activePhase === 'revision' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">
-                🔄 مراجعة (<span id="sub-rev-${row.id}" class="font-mono ltr">${formatMMSS(row.times.revision)}</span>)
+                🔄 مراجعة (<span id="sub-rev-${row.id}" class="en-num ltr">${formatMMSS(row.times.revision)}</span>)
               </button>
               <button onclick="setRowPhase('${row.id}', 'questions')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${row.activePhase === 'questions' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">
-                ✍️ أسئلة (<span id="sub-q-${row.id}" class="font-mono ltr">${formatMMSS(row.times.questions)}</span>)
+                ✍️ أسئلة (<span id="sub-q-${row.id}" class="en-num ltr">${formatMMSS(row.times.questions)}</span>)
               </button>
             </div>
           </td>
@@ -2313,11 +2590,11 @@
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-1 text-[10px] font-bold no-print">
                 <span class="text-slate-400">وضع العداد:</span>
-                <div class="flex items-center gap-1">
+                <div class="flex items-center gap-1 en-num">
                   <button onclick="setSprintPreset('${row.id}', 0)" class="px-2 py-0.5 rounded ${!row.sprintTargetSec ? 'bg-slate-800 text-white dark:bg-slate-700' : 'bg-slate-100 dark:bg-slate-800/60 text-slate-500'}">مفتوح</button>
-                  <button onclick="setSprintPreset('${row.id}', 25)" class="px-2 py-0.5 rounded ${row.sprintTargetSec === 1500 ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800/60 text-slate-500'}">25د MCQs</button>
-                  <button onclick="setSprintPreset('${row.id}', 45)" class="px-2 py-0.5 rounded ${row.sprintTargetSec === 2700 ? 'bg-cyan-600 text-white' : 'bg-slate-100 dark:bg-slate-800/60 text-slate-500'}">45د مذاكرة</button>
-                  <button onclick="setSprintPreset('${row.id}', 10)" class="px-2 py-0.5 rounded ${row.sprintTargetSec === 600 ? 'bg-amber-500 text-slate-950' : 'bg-slate-100 dark:bg-slate-800/60 text-slate-500'}">10د مراجعة</button>
+                  <button onclick="setSprintPreset('${row.id}', 25)" class="px-2 py-0.5 rounded ${row.sprintTargetSec === 1500 ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800/60 text-slate-500'}">25m MCQs</button>
+                  <button onclick="setSprintPreset('${row.id}', 45)" class="px-2 py-0.5 rounded ${row.sprintTargetSec === 2700 ? 'bg-cyan-600 text-white' : 'bg-slate-100 dark:bg-slate-800/60 text-slate-500'}">45m Study</button>
+                  <button onclick="setSprintPreset('${row.id}', 10)" class="px-2 py-0.5 rounded ${row.sprintTargetSec === 600 ? 'bg-amber-500 text-slate-950' : 'bg-slate-100 dark:bg-slate-800/60 text-slate-500'}">10m Rev</button>
                 </div>
               </div>
 
@@ -2326,11 +2603,11 @@
                   <div class="text-[11px] font-bold ${isRestRunning ? 'text-amber-400' : isStudyRunning ? 'text-emerald-400' : 'text-slate-400'}">
                     ${clockSubLabel}
                   </div>
-                  <div class="text-[10px] text-slate-400 font-mono">
-                    إجمالي المحاضرة: <span id="row-total-${row.id}" class="text-slate-200 font-bold ltr">${formatMMSS(totalRowSec)}</span>
+                  <div class="text-[10px] text-slate-400">
+                    إجمالي المحاضرة: <span id="row-total-${row.id}" class="text-slate-200 font-bold en-num ltr">${formatMMSS(totalRowSec)}</span>
                   </div>
                 </div>
-                <div id="clock-${row.id}" class="font-mono text-2xl font-black tracking-wider ltr ${isRestRunning ? 'text-amber-400' : isStudyRunning ? 'text-emerald-400' : 'text-white'}">
+                <div id="clock-${row.id}" class="en-num text-2xl font-black tracking-wider ltr ${isRestRunning ? 'text-amber-400' : isStudyRunning ? 'text-emerald-400' : 'text-white'}">
                   ${mainClockText}
                 </div>
               </div>
@@ -2344,7 +2621,7 @@
 
               <button onclick="openRatingModal('${row.id}')" class="w-full py-1.5 px-3 rounded-xl text-xs font-extrabold bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30 transition flex items-center justify-center gap-1.5 no-print">
                 <span>⭐ تقييم الجلسة والمحاضرة</span>
-                <span class="font-mono">(${row.rating > 0 ? row.rating + '/5' : 'أضف تقييمك'})</span>
+                <span class="en-num">(${row.rating > 0 ? row.rating + '/5' : 'أضف تقييمك'})</span>
               </button>
             </div>
           </td>
@@ -2352,7 +2629,7 @@
       `;
     }
 
-    // Clinical Case Logbook Card inside Practical Section
+    // Clinical Case Logbook Card inside Practical Section (Kept intact)
     let caseSearchQuery = '';
     function filterClinicalCases(val) {
       caseSearchQuery = val.toLowerCase().trim();
@@ -2375,14 +2652,14 @@
               <div class="rounded-xl p-3.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/80 space-y-2 text-xs">
                 <div class="flex items-start justify-between gap-2">
                   <div>
-                    <span class="px-2 py-0.5 rounded bg-teal-500/15 text-teal-600 dark:text-teal-300 font-mono font-bold ltr">${escapeHtml(c.ageSex)}</span>
+                    <span class="px-2 py-0.5 rounded bg-teal-500/15 text-teal-600 dark:text-teal-300 en-num font-bold ltr">${escapeHtml(c.ageSex)}</span>
                     <span class="font-black text-sm mr-1.5">${escapeHtml(c.complaint)}</span>
                   </div>
                   <button onclick="deleteHospitalCase('${c.id}')" class="text-slate-400 hover:text-rose-500 font-bold no-print">✕</button>
                 </div>
                 <div class="flex flex-wrap gap-2 text-[11px]">
                   <span class="px-2 py-0.5 rounded bg-rose-500/10 text-rose-500 font-bold">Dx: ${escapeHtml(c.diagnosis)}</span>
-                  ${c.vitals ? `<span class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-900 font-mono ltr">${escapeHtml(c.vitals)}</span>` : ''}
+                  ${c.vitals ? `<span class="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-900 en-num ltr">${escapeHtml(c.vitals)}</span>` : ''}
                 </div>
                 ${c.investigations ? `<div class="text-slate-500 dark:text-slate-400"><strong>Investigations:</strong> ${escapeHtml(c.investigations)}</div>` : ''}
                 <div class="text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900/80 p-2 rounded-lg border border-slate-200/70 dark:border-slate-800">
@@ -2397,7 +2674,7 @@
           <div class="px-4 py-3 bg-teal-500/10 text-teal-800 dark:text-teal-300 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
             <div class="font-black text-sm flex items-center gap-2">
               <span>🏥 سجل الحالات الإكلينيكية في المستشفى (Clinical Case Logbook)</span>
-              <span class="text-xs px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-900/80 font-mono">${allCases.length}</span>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-900/80 en-num">${allCases.length}</span>
             </div>
             <div class="flex items-center gap-2 no-print">
               <input type="text" value="${escapeHtml(caseSearchQuery)}" oninput="filterClinicalCases(this.value)" placeholder="بحث في الحالات والتشخيص..." class="rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs focus:outline-none" />
@@ -2446,11 +2723,13 @@
     }
 
     function deleteHospitalCase(caseId) {
-      const rot = getActiveRotation();
-      rot.cases = (rot.cases || []).filter(c => c.id !== caseId);
-      persistUserWorkspace();
-      renderTables();
-      showToast('تم حذف الحالة من السجل', 'info');
+      openConfirmModal('حذف الحالة الإكلينيكية', 'هل أنت متأكد من حذف هذه الحالة من سجل المستشفى؟', () => {
+        const rot = getActiveRotation();
+        rot.cases = (rot.cases || []).filter(c => c.id !== caseId);
+        persistUserWorkspace();
+        renderTables();
+        showToast('تم حذف الحالة من السجل', 'info');
+      });
     }
 
     // =========================================================================
@@ -2479,7 +2758,7 @@
         stopTimerInternal();
         persistUserWorkspace();
         renderAll();
-        showToast('تم إيقاف المؤقت ومزامنة الجلسة', 'info');
+        showToast('تم إيقاف المؤقت وحفظ الجلسة', 'info');
       } else if (action === 'restart') {
         openConfirmModal(
           'إعادة ضبط المؤقت (Restart)',
@@ -2729,14 +3008,13 @@
               <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300 font-extrabold ltr">${escapeHtml(p.subject)}</span>
               <span class="font-bold text-slate-500 dark:text-slate-400">${escapeHtml(p.lecture || '')}</span>
             </div>
-            <span class="font-mono text-slate-400 ltr">${p.date}</span>
+            <span class="en-num text-slate-400 ltr">${p.date}</span>
           </div>
           <p class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 leading-relaxed">💡 ${escapeHtml(p.note)}</p>
         </div>
       `).join('');
     }
 
-    // Export Pearls to Anki CSV (2 Columns: Front, Back)
     function exportPearlsToAnkiCsv() {
       const pearls = getActiveRotationPearls();
       if (pearls.length === 0) {
@@ -2761,7 +3039,7 @@
     }
 
     // =========================================================================
-    // 12. OSCE SKILLS BANK (PER ROTATION)
+    // 12. OSCE SKILLS BANK (EMPTY BY DEFAULT + DELETE BUTTON WITH CONFIRMATION)
     // =========================================================================
     function openOsceModal() {
       const rot = getActiveRotation();
@@ -2805,6 +3083,24 @@
       showToast('تمت إضافة المهارة إلى قائمة OSCE للراوند 🩺', 'success');
     }
 
+    function deleteOsceSkill(skillId) {
+      const rot = getActiveRotation();
+      const skill = (rot.osceSkills || []).find(s => s.id === skillId);
+      if (!skill) return;
+      openConfirmModal(
+        'حذف مهارة OSCE',
+        `هل أنت متأكد من حذف مهارة "${skill.name}" من قائمة العملي؟`,
+        () => {
+          rot.osceSkills = (rot.osceSkills || []).filter(s => s.id !== skillId);
+          persistUserWorkspace();
+          renderOsceSkillsList();
+          renderHeaderMetrics();
+          renderExamCountdownStrip();
+          showToast('تم حذف المهارة بنجاح', 'info');
+        }
+      );
+    }
+
     function practiceOsceNow(skillId) {
       const rot = getActiveRotation();
       const skill = (rot.osceSkills || []).find(s => s.id === skillId);
@@ -2818,20 +3114,125 @@
       const skills = rot.osceSkills || [];
       const container = document.getElementById('osce-skills-list');
       if (skills.length === 0) {
-        container.innerHTML = '<div class="py-8 text-center text-xs text-slate-400">لا توجد مهارات مسجلة لهذا الراوند بعد. أضف مهاراتك من الحقل أعلاه.</div>';
+        container.innerHTML = '<div class="py-10 text-center text-xs text-slate-400">القائمة فارغة حالياً. اكتب أي مهارة عملي في الحقل أعلاه لإضافتها.</div>';
         return;
       }
       container.innerHTML = skills.map(s => `
-        <div class="p-3 rounded-xl border ${s.mastered ? 'bg-emerald-500/10 border-emerald-500/30' : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700'} flex items-center justify-between gap-3">
-          <label class="flex items-center gap-3 cursor-pointer flex-1">
-            <input type="checkbox" ${s.mastered ? 'checked' : ''} onchange="toggleOsceMastery('${s.id}')" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
-            <div>
-              <div class="text-xs sm:text-sm font-extrabold ${s.mastered ? 'line-through text-emerald-600 dark:text-emerald-400' : ''} ltr text-right">${escapeHtml(s.name)}</div>
-              <div class="text-[10px] text-slate-400 ltr text-right">${escapeHtml(s.category)}</div>
+        <div class="p-3 rounded-xl border ${s.mastered ? 'bg-emerald-500/10 border-emerald-500/30' : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700'} flex items-center justify-between gap-2.5">
+          <label class="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
+            <input type="checkbox" ${s.mastered ? 'checked' : ''} onchange="toggleOsceMastery('${s.id}')" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer shrink-0" />
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-extrabold truncate ${s.mastered ? 'line-through text-emerald-600 dark:text-emerald-400' : ''}">${escapeHtml(s.name)}</div>
+              <div class="text-[10px] text-slate-400">${escapeHtml(s.category)}</div>
             </div>
           </label>
-          <button onclick="practiceOsceNow('${s.id}')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shrink-0 transition">
-            + تدريب الآن
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="practiceOsceNow('${s.id}')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+              + تدريب الآن
+            </button>
+            <button onclick="deleteOsceSkill('${s.id}')" class="w-8 h-8 rounded-lg bg-rose-500/10 hover:bg-rose-600 text-rose-500 hover:text-white font-black text-xs transition flex items-center justify-center" title="حذف المهارة">
+              ✕
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 12B. ROTATION TASKS & REQUIREMENTS (PER ROTATION)
+    // =========================================================================
+    function openRotationTasksModal() {
+      const rot = getActiveRotation();
+      document.getElementById('tasks-modal-title').textContent = `✅ تاسكات ومتطلبات الراوند — ${rot.name}`;
+      renderRotationTasksList();
+      document.getElementById('tasks-modal').classList.remove('hidden');
+    }
+
+    function closeRotationTasksModal() {
+      document.getElementById('tasks-modal').classList.add('hidden');
+    }
+
+    function addRotationTask() {
+      const input = document.getElementById('new-task-title-input');
+      const typeSelect = document.getElementById('new-task-type-select');
+      const title = input.value.trim();
+      if (!title) return;
+
+      const rot = getActiveRotation();
+      if (!Array.isArray(rot.tasks)) rot.tasks = [];
+      rot.tasks.unshift({
+        id: 'task_' + Date.now(),
+        title,
+        type: typeSelect.value || 'task',
+        done: false,
+        createdAt: getLocalTodayISO()
+      });
+      input.value = '';
+      persistUserWorkspace();
+      renderRotationTasksList();
+      renderHeaderMetrics();
+      showToast('تمت إضافة التاسك لقائمة الراوند ✅', 'success');
+    }
+
+    function toggleRotationTaskDone(taskId) {
+      const rot = getActiveRotation();
+      const task = (rot.tasks || []).find(t => t.id === taskId);
+      if (!task) return;
+      task.done = !task.done;
+      persistUserWorkspace();
+      renderRotationTasksList();
+    }
+
+    function deleteRotationTask(taskId) {
+      const rot = getActiveRotation();
+      const task = (rot.tasks || []).find(t => t.id === taskId);
+      if (!task) return;
+      openConfirmModal(
+        'حذف التاسك',
+        `هل أنت متأكد من حذف "${task.title}" من متطلبات الراوند؟`,
+        () => {
+          rot.tasks = (rot.tasks || []).filter(t => t.id !== taskId);
+          persistUserWorkspace();
+          renderRotationTasksList();
+          renderHeaderMetrics();
+          showToast('تم حذف التاسك بنجاح', 'info');
+        }
+      );
+    }
+
+    function getTaskTypeLabel(type) {
+      switch (type) {
+        case 'skill': return '<span class="px-2 py-0.5 rounded bg-teal-500/15 text-teal-600 dark:text-teal-300 font-bold text-[10px]">🩺 مهارة مطلوبة</span>';
+        case 'presentation': return '<span class="px-2 py-0.5 rounded bg-purple-500/15 text-purple-600 dark:text-purple-300 font-bold text-[10px]">🎤 برزنتيشن / حالة</span>';
+        case 'exam': return '<span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300 font-bold text-[10px]">📝 كويز / تقييم</span>';
+        default: return '<span class="px-2 py-0.5 rounded bg-blue-500/15 text-blue-600 dark:text-blue-300 font-bold text-[10px]">📋 تاسك / تكليف</span>';
+      }
+    }
+
+    function renderRotationTasksList() {
+      const rot = getActiveRotation();
+      const tasks = rot.tasks || [];
+      const container = document.getElementById('rotation-tasks-list');
+
+      if (tasks.length === 0) {
+        container.innerHTML = '<div class="py-10 text-center text-xs text-slate-400">لا توجد تاسكات أو متطلبات مسجلة لهذا الراوند بعد. أضفها من الحقل أعلاه.</div>';
+        return;
+      }
+
+      container.innerHTML = tasks.map(t => `
+        <div class="p-3 rounded-xl border ${t.done ? 'bg-emerald-500/10 border-emerald-500/30' : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700'} flex items-center justify-between gap-2.5">
+          <label class="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
+            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleRotationTaskDone('${t.id}')" class="w-4 h-4 accent-blue-600 rounded cursor-pointer shrink-0" />
+            <div class="min-w-0 space-y-1">
+              <div class="text-xs sm:text-sm font-extrabold ${t.done ? 'line-through text-emerald-600 dark:text-emerald-400' : ''}">${escapeHtml(t.title)}</div>
+              <div class="flex items-center gap-2">
+                ${getTaskTypeLabel(t.type)}
+                <span class="en-num text-[10px] text-slate-400">${t.createdAt || ''}</span>
+              </div>
+            </div>
+          </label>
+          <button onclick="deleteRotationTask('${t.id}')" class="w-8 h-8 rounded-lg bg-rose-500/10 hover:bg-rose-600 text-rose-500 hover:text-white font-black text-xs transition flex items-center justify-center shrink-0" title="حذف التاسك">
+            ✕
           </button>
         </div>
       `).join('');
@@ -2859,7 +3260,10 @@
             lectureMap.set(key, {
               section: r.section || 'theoretical',
               subject: r.subject || 'General',
-              lecture: r.lecture || ''
+              lecture: r.lecture || '',
+              bookName: r.bookName || '',
+              pageFrom: r.pageFrom || '',
+              pageTo: r.pageTo || ''
             });
           }
         });
@@ -2869,14 +3273,24 @@
         templateType: 'MedStudyOS_RotationTemplate_v1',
         name: rot.name,
         color: rot.color || '#10b981',
+        theoExamEnabled: Boolean(rot.theoExamEnabled),
         theoExamDate: rot.theoExamDate || '',
+        osceExamEnabled: Boolean(rot.osceExamEnabled),
         osceExamDate: rot.osceExamDate || '',
+        books: [...(rot.books || [])],
         subjects: [...(rot.subjects || [])],
         osceSkills: (rot.osceSkills || []).map(s => ({
           id: 'osce_' + Math.random().toString(36).slice(2, 8),
           name: s.name,
           category: s.category,
           mastered: false
+        })),
+        tasks: (rot.tasks || []).map(t => ({
+          id: 'task_' + Math.random().toString(36).slice(2, 8),
+          title: t.title,
+          type: t.type,
+          done: false,
+          createdAt: getLocalTodayISO()
         })),
         lectures: Array.from(lectureMap.values())
       };
@@ -2918,6 +3332,9 @@
         section: item.section || 'theoretical',
         subject: item.subject || 'General',
         lecture: item.lecture || '',
+        bookName: item.bookName || '',
+        pageFrom: item.pageFrom || '',
+        pageTo: item.pageTo || '',
         activePhase: 'lecture',
         times: { lecture: 0, revision: 0, questions: 0 },
         sprintTargetSec: 0,
@@ -2932,10 +3349,14 @@
         id: newId,
         name: tpl.name + ' (مستورد)',
         color: tpl.color || '#10b981',
+        theoExamEnabled: Boolean(tpl.theoExamEnabled),
         theoExamDate: tpl.theoExamDate || '',
+        osceExamEnabled: Boolean(tpl.osceExamEnabled),
         osceExamDate: tpl.osceExamDate || '',
+        books: tpl.books || [],
         subjects: tpl.subjects || [],
         osceSkills: tpl.osceSkills || [],
+        tasks: tpl.tasks || [],
         cases: [],
         days: rows.length ? {
           [today]: { startingAt: '', finishingAt: '', restSeconds: 0, handoverNote: '', rows }
@@ -2996,10 +3417,10 @@
               <span class="w-3 h-3 rounded-full shrink-0" style="background:${rot.color || '#10b981'}"></span>
               <div>
                 <div class="font-extrabold text-xs sm:text-sm">${escapeHtml(rot.name)}</div>
-                <div class="text-[11px] text-slate-400">المحاضرات: ${lecCount} • الجاهزية: <strong class="text-emerald-500">${readiness}%</strong></div>
+                <div class="text-[11px] text-slate-400">المحاضرات: <span class="en-num">${lecCount}</span> • الجاهزية: <strong class="text-emerald-500 en-num">${readiness}%</strong></div>
               </div>
             </div>
-            <div class="font-mono font-black text-sm text-cyan-500 ltr">${formatHHMMSS(rotSec)}</div>
+            <div class="en-num font-black text-sm text-cyan-500 ltr">${formatHHMMSS(rotSec)}</div>
           </div>
         `;
       }).join('');
@@ -3008,11 +3429,11 @@
         <div class="grid grid-cols-3 gap-3 text-center">
           <div class="p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/25">
             <div class="text-[11px] text-slate-400">إجمالي ساعات السنة</div>
-            <div class="font-mono text-lg font-black text-emerald-500 ltr">${formatHoursShort(grandSec)}</div>
+            <div class="en-num text-lg font-black text-emerald-500 ltr">${formatHoursShort(grandSec)}</div>
           </div>
           <div class="p-3 rounded-2xl bg-cyan-500/10 border border-cyan-500/25">
             <div class="text-[11px] text-slate-400">عدد الراوندات</div>
-            <div class="font-mono text-lg font-black text-cyan-500">${rotList.length}</div>
+            <div class="en-num text-lg font-black text-cyan-500">${rotList.length}</div>
           </div>
           <div class="p-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/25">
             <div class="text-[11px] text-slate-400">نوع الحساب</div>
@@ -3031,7 +3452,6 @@
       document.getElementById('master-profile-modal').classList.add('hidden');
     }
 
-    // Admin Modal & Actions
     function openAdminModal() {
       if (!currentUser || currentUser.role !== 'admin') return;
       refreshAdminDashboard(false);
@@ -3101,12 +3521,12 @@
           <tr>
             <td class="py-2.5 px-3">
               <div class="font-extrabold">${escapeHtml(u.fullName)}</div>
-              <div class="text-[10px] text-slate-400 font-mono ltr text-right">@${escapeHtml(u.username)} • ${escapeHtml(u.email)}</div>
+              <div class="text-[10px] text-slate-400 en-num ltr text-right">@${escapeHtml(u.username)} • ${escapeHtml(u.email)}</div>
             </td>
             <td class="py-2.5 px-3">${statusBadge}</td>
             <td class="py-2.5 px-3 font-bold text-cyan-500">${escapeHtml(u.activeRotationName || '—')}</td>
-            <td class="py-2.5 px-3 font-mono font-black ltr text-right">${formatHoursShort(u.totalStudySeconds || 0)}</td>
-            <td class="py-2.5 px-3 text-[11px] text-slate-400">${escapeHtml(u.lastSeen || '—')}</td>
+            <td class="py-2.5 px-3 en-num font-black ltr text-right">${formatHoursShort(u.totalStudySeconds || 0)}</td>
+            <td class="py-2.5 px-3 text-[11px] text-slate-400 en-num ltr text-right">${escapeHtml(u.lastSeen || '—')}</td>
             <td class="py-2.5 px-3">${actionsHtml}</td>
           </tr>
         `;
@@ -3131,17 +3551,19 @@
     }
 
     async function adminDeleteUser(uid) {
-      if (fbDb && !currentUser.isDemo) {
-        await fbDb.collection('users').doc(uid).delete();
-      } else {
-        const db = getLocalDb();
-        delete db.users[uid];
-        delete db.workspaces[uid];
-        saveLocalDb(db);
-      }
-      addSecurityLog(`حذف حساب المستخدم (${uid})`);
-      refreshAdminDashboard(false);
-      showToast('تم حذف الحساب بنجاح', 'info');
+      openConfirmModal('حذف حساب المستخدم', 'هل أنت متأكد من حذف هذا الحساب نهائياً؟', async () => {
+        if (fbDb && !currentUser.isDemo) {
+          await fbDb.collection('users').doc(uid).delete();
+        } else {
+          const db = getLocalDb();
+          delete db.users[uid];
+          delete db.workspaces[uid];
+          saveLocalDb(db);
+        }
+        addSecurityLog(`حذف حساب المستخدم (${uid})`);
+        refreshAdminDashboard(false);
+        showToast('تم حذف الحساب بنجاح', 'info');
+      });
     }
 
     async function toggleRegistrationOpen(isOpen) {
@@ -3261,22 +3683,22 @@
       document.getElementById('stats-phase-split').innerHTML = `
         <div class="space-y-1">
           <div class="flex justify-between text-xs font-bold">
-            <span class="text-cyan-500">📖 محاضرات (${pLec}% / المثالي 50%)</span>
-            <span class="font-mono ltr">${formatHHMMSS(lecSec)}</span>
+            <span class="text-cyan-500">📖 محاضرات (<span class="en-num">${pLec}%</span> / المثالي <span class="en-num">50%</span>)</span>
+            <span class="en-num ltr">${formatHHMMSS(lecSec)}</span>
           </div>
           <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800"><div class="bg-cyan-500 h-full rounded-full" style="width:${pLec}%"></div></div>
         </div>
         <div class="space-y-1">
           <div class="flex justify-between text-xs font-bold">
-            <span class="text-emerald-500">✍️ حل أسئلة MCQs (${pQ}% / المثالي 30%)</span>
-            <span class="font-mono ltr">${formatHHMMSS(qSec)}</span>
+            <span class="text-emerald-500">✍️ حل أسئلة MCQs (<span class="en-num">${pQ}%</span> / المثالي <span class="en-num">30%</span>)</span>
+            <span class="en-num ltr">${formatHHMMSS(qSec)}</span>
           </div>
           <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800"><div class="bg-emerald-500 h-full rounded-full" style="width:${pQ}%"></div></div>
         </div>
         <div class="space-y-1">
           <div class="flex justify-between text-xs font-bold">
-            <span class="text-indigo-500">🔄 مراجعة (${pRev}% / المثالي 20%)</span>
-            <span class="font-mono ltr">${formatHHMMSS(revSec)}</span>
+            <span class="text-indigo-500">🔄 مراجعة (<span class="en-num">${pRev}%</span> / المثالي <span class="en-num">20%</span>)</span>
+            <span class="en-num ltr">${formatHHMMSS(revSec)}</span>
           </div>
           <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800"><div class="bg-indigo-500 h-full rounded-full" style="width:${pRev}%"></div></div>
         </div>
@@ -3296,8 +3718,8 @@
 
       document.getElementById('stats-section-split').innerHTML = `
         <div class="flex justify-between text-xs font-bold">
-          <span class="text-cyan-500">📘 النظري: ${formatHoursShort(theoSec)} (${theoPct}%)</span>
-          <span class="text-emerald-500">🩺 العملي: ${formatHoursShort(pracSec)} (${pracPct}%)</span>
+          <span class="text-cyan-500">📘 النظري: <span class="en-num">${formatHoursShort(theoSec)} (${theoPct}%)</span></span>
+          <span class="text-emerald-500">🩺 العملي: <span class="en-num">${formatHoursShort(pracSec)} (${pracPct}%)</span></span>
         </div>
         <div class="w-full h-3.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden flex">
           <div class="bg-cyan-500 h-full transition-all" style="width: ${theoPct}%"></div>
@@ -3306,11 +3728,11 @@
         <div class="grid grid-cols-2 gap-2.5 pt-1 text-center text-xs">
           <div class="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20">
             <div class="text-slate-400 text-[11px]">إجمالي النظري</div>
-            <div class="font-mono font-black text-cyan-500 ltr">${formatHHMMSS(theoSec)}</div>
+            <div class="en-num font-black text-cyan-500 ltr">${formatHHMMSS(theoSec)}</div>
           </div>
           <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
             <div class="text-slate-400 text-[11px]">إجمالي العملي</div>
-            <div class="font-mono font-black text-emerald-500 ltr">${formatHHMMSS(pracSec)}</div>
+            <div class="en-num font-black text-emerald-500 ltr">${formatHHMMSS(pracSec)}</div>
           </div>
         </div>
       `;
@@ -3323,15 +3745,15 @@
         ? '<tr><td colspan="7" class="py-6 text-center text-slate-400">لا توجد بيانات في هذه الفترة</td></tr>'
         : subjKeys.map(subj => {
             const s = subjectMap[subj];
-            const avgRating = s.ratedCount > 0 ? (s.ratingSum / s.ratedCount).toFixed(1) + ' / 5 ★' : '—';
+            const avgRating = s.ratedCount > 0 ? `<span class="en-num">${(s.ratingSum / s.ratedCount).toFixed(1)} / 5</span> ★` : '—';
             return `
               <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
                 <td class="py-2.5 px-3 font-extrabold ltr text-right">${escapeHtml(subj)}</td>
-                <td class="py-2.5 px-3 font-mono">${s.count}</td>
-                <td class="py-2.5 px-3 font-mono text-cyan-500 ltr text-right">${formatMMSS(s.lec)}</td>
-                <td class="py-2.5 px-3 font-mono text-indigo-500 ltr text-right">${formatMMSS(s.rev)}</td>
-                <td class="py-2.5 px-3 font-mono text-emerald-500 ltr text-right">${formatMMSS(s.q)}</td>
-                <td class="py-2.5 px-3 font-mono font-black ltr text-right">${formatHHMMSS(s.total)}</td>
+                <td class="py-2.5 px-3 en-num">${s.count}</td>
+                <td class="py-2.5 px-3 en-num text-cyan-500 ltr text-right">${formatMMSS(s.lec)}</td>
+                <td class="py-2.5 px-3 en-num text-indigo-500 ltr text-right">${formatMMSS(s.rev)}</td>
+                <td class="py-2.5 px-3 en-num text-emerald-500 ltr text-right">${formatMMSS(s.q)}</td>
+                <td class="py-2.5 px-3 en-num font-black ltr text-right">${formatHHMMSS(s.total)}</td>
                 <td class="py-2.5 px-3 font-bold text-amber-400">${avgRating}</td>
               </tr>
             `;
@@ -3347,23 +3769,30 @@
             const tot = l + rev + q;
             const isPrac = r.section === 'practical';
 
+            const bookBadge = r.bookName
+              ? `<div class="text-[11px] text-amber-600 dark:text-amber-400 font-semibold mt-0.5">📚 ${escapeHtml(r.bookName)} ${(r.pageFrom || r.pageTo) ? `(<span class="en-num">p.${escapeHtml(r.pageFrom || '?')}-${escapeHtml(r.pageTo || '?')}</span>)` : ''}</div>`
+              : '';
+
             return `
               <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                <td class="py-2.5 px-3 font-mono text-[11px] text-slate-400 ltr text-right">${r.date}</td>
+                <td class="py-2.5 px-3 en-num text-[11px] text-slate-400 ltr text-right">${r.date}</td>
                 <td class="py-2.5 px-3">
                   <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${isPrac ? 'bg-emerald-500/15 text-emerald-500' : 'bg-cyan-500/15 text-cyan-500'}">
                     ${isPrac ? '🩺 عملي' : '📘 نظري'}
                   </span>
                 </td>
                 <td class="py-2.5 px-3 font-bold ltr text-right">${escapeHtml(r.subject)}</td>
-                <td class="py-2.5 px-3 font-bold">${escapeHtml(r.lecture || 'بدون عنوان')}</td>
-                <td class="py-2.5 px-3 font-mono text-cyan-500 ltr text-right">${formatMMSS(l)}</td>
-                <td class="py-2.5 px-3 font-mono text-indigo-500 ltr text-right">${formatMMSS(rev)}</td>
-                <td class="py-2.5 px-3 font-mono text-emerald-500 ltr text-right">${formatMMSS(q)}</td>
-                <td class="py-2.5 px-3 font-mono font-black ltr text-right">${formatHHMMSS(tot)}</td>
+                <td class="py-2.5 px-3 font-bold">
+                  <div>${escapeHtml(r.lecture || 'بدون عنوان')}</div>
+                  ${bookBadge}
+                </td>
+                <td class="py-2.5 px-3 en-num text-cyan-500 ltr text-right">${formatMMSS(l)}</td>
+                <td class="py-2.5 px-3 en-num text-indigo-500 ltr text-right">${formatMMSS(rev)}</td>
+                <td class="py-2.5 px-3 en-num text-emerald-500 ltr text-right">${formatMMSS(q)}</td>
+                <td class="py-2.5 px-3 en-num font-black ltr text-right">${formatHHMMSS(tot)}</td>
                 <td class="py-2.5 px-3">
                   <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-amber-400 font-bold">${r.rating ? r.rating + '★' : '—'}</span>
+                    <span class="text-amber-400 font-bold en-num">${r.rating ? r.rating + '★' : '—'}</span>
                     ${getStatusArabicBadge(r.status)}
                   </div>
                 </td>
@@ -3407,7 +3836,7 @@
         const isSelected = item.iso === currentDate;
         return `
           <div onclick="selectDate('${item.iso}')" class="flex-1 flex flex-col items-center gap-1 cursor-pointer group" title="مذاكرة: ${formatHHMMSS(item.studySec)} | راحة: ${formatHHMMSS(item.restSec)}">
-            <span class="text-[10px] font-mono text-slate-400 group-hover:text-emerald-400 ltr">${hrsText}</span>
+            <span class="text-[10px] en-num text-slate-400 group-hover:text-emerald-400 ltr">${hrsText}</span>
             <div class="w-full h-24 bg-slate-100 dark:bg-slate-800 rounded-lg flex items-end overflow-hidden p-0.5">
               <div class="w-full rounded-md transition-all ${isSelected ? 'bg-emerald-500' : 'bg-cyan-500/75 group-hover:bg-cyan-500'}" style="height: ${studyPct}%"></div>
             </div>
@@ -3460,7 +3889,7 @@
     function getStatusArabicBadge(status) {
       switch (status) {
         case 'completed':
-          return '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">مكتمل 100%</span>';
+          return '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">مكتمل <span class="en-num">100%</span></span>';
         case 'needs_revision':
           return '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400">يحتاج مراجعة</span>';
         case 'in_progress':
@@ -3541,18 +3970,12 @@
     window.onload = function () {
       setupPwaSupport();
 
-      const pill = document.getElementById('firebase-mode-pill');
       if (fbAuth && fbDb) {
-        pill.textContent = '🟢 متصل بسحابة Firebase Auth & Firestore';
-        pill.className = 'inline-block text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400';
         fbAuth.onAuthStateChanged(user => {
           if (user) {
             loadFirebaseUserProfile(user);
           }
         });
-      } else {
-        pill.textContent = '🟡 وضع التشغيل المحلي جاهز (أضف مفاتيح FIREBASE_CONFIG للمزامنة السحابية)';
-        pill.className = 'inline-block text-[11px] font-bold px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300';
       }
     };
   </script>
