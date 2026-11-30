@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emergency Medicine Study Tracker | جدول مذاكرة راوند الطوارئ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js for Daily & Weekly Analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Google Fonts: Cairo & Inter & JetBrains Mono -->
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            clinical: {
+              900: '#090d16',
+              800: '#111827',
+              700: '#1e293b',
+              accent: '#10b981', // Emerald
+              cyan: '#06b6d4',
+              amber: '#f59e0b',
+              rose: '#f43f5e'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Cairo', 'Inter', sans-serif;
+    }
+    .ltr-text {
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.2);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.5);
+      border-radius: 9999px;
+    }
+    @keyframes pulse-border {
+      0%, 100% { border-color: rgba(16, 185, 129, 0.9); box-shadow: 0 0 12px rgba(16, 185, 129, 0.25); }
+      50% { border-color: rgba(16, 185, 129, 0.3); box-shadow: 0 0 4px rgba(16, 185, 129, 0.05); }
+    }
+    .active-study-row {
+      animation: pulse-border 2s infinite;
+    }
+    @keyframes pulse-rest {
+      0%, 100% { border-color: rgba(245, 158, 11, 0.9); box-shadow: 0 0 12px rgba(245, 158, 11, 0.25); }
+      50% { border-color: rgba(245, 158, 11, 0.3); box-shadow: 0 0 4px rgba(245, 158, 11, 0.05); }
+    }
+    .active-rest-row {
+      animation: pulse-rest 2s infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-clinical-900 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Toast Notification Container (Replaces alert) -->
+  <div id="toast-container" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
+
+  <!-- Top Navigation & GitHub Sync Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-clinical-800/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
+          <!-- ECG / Emergency Pulse SVG Icon -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l3-9 4 18 3-9h4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight flex items-center gap-2">
+            <span>راوند الطوارئ</span>
+            <span class="text-xs font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 ltr-text">ER Study OS</span>
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">نظام إدارة المذاكرة، المؤقت الذكي، وتحليل الأداء الطبي</p>
+        </div>
+      </div>
+
+      <!-- Action Controls -->
+      <div class="flex items-center gap-2 flex-wrap">
+        <!-- GitHub Sync Status Button -->
+        <button onclick="openGithubModal()" id="github-status-btn" class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 transition shadow-sm border border-slate-700">
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+          <span id="github-btn-label">مزامنة GitHub</span>
+          <span id="github-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition" title="تبديل المظهر">
+          <svg id="theme-icon-sun" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg id="theme-icon-moon" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- SECTION 1: TOP DAILY HEADER & SESSION METRICS -->
+    <section class="bg-white dark:bg-clinical-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <!-- Date & Day Row -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-700/80">
+        <div class="flex items-center gap-3 flex-wrap">
+          <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+            <button onclick="changeDate(-1)" class="p-2 rounded-lg hover:bg-white dark:hover:bg-slate-800 transition text-slate-600 dark:text-slate-300" title="اليوم السابق">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+            <input type="date" id="date-picker" onchange="selectDate(this.value)" class="bg-transparent text-sm font-bold px-2 py-1 focus:outline-none text-slate-800 dark:text-slate-100 ltr-text" />
+            <button onclick="changeDate(1)" class="p-2 rounded-lg hover:bg-white dark:hover:bg-slate-800 transition text-slate-600 dark:text-slate-300" title="اليوم التالي">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full">نسخة اليوم</span>
+              <h2 id="display-day-name" class="text-xl font-extrabold text-slate-900 dark:text-white">الاثنين</h2>
+            </div>
+            <p id="display-full-date" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">30 نوفمبر 2026</p>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="goToToday()" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-700/70 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+            العودة لليوم
+          </button>
+          <button onclick="addNewRow()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/20 flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            <span>إضافة محاضرة / صف</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Key Time & Session Cards: Starting at, Finishing at, Active Study Time, Rest Time -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-4">
+        <!-- Starting At -->
+        <div class="bg-slate-50 dark:bg-slate-900/80 rounded-xl p-3.5 border border-slate-200/80 dark:border-slate-700/70 flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400 block ltr-text">Starting at:</span>
+            <span class="text-[11px] text-slate-400">بداية يوم المذاكرة</span>
+            <input type="time" id="starting-at-input" onchange="updateDayMeta('startingAt', this.value)" class="mt-1 block font-mono text-lg font-bold bg-transparent text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500 rounded px-1 ltr-text" />
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-cyan-500/10 text-cyan-500 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          </div>
+        </div>
+
+        <!-- Finishing At -->
+        <div class="bg-slate-50 dark:bg-slate-900/80 rounded-xl p-3.5 border border-slate-200/80 dark:border-slate-700/70 flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold text-slate-500 dark:text-slate-400 block ltr-text">Finishing at:</span>
+            <span class="text-[11px] text-slate-400">نهاية آخر جلسة</span>
+            <input type="time" id="finishing-at-input" onchange="updateDayMeta('finishingAt', this.value)" class="mt-1 block font-mono text-lg font-bold bg-transparent text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500 rounded px-1 ltr-text" />
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          </div>
+        </div>
+
+        <!-- Total Active Study Time (الوقت المستغرق) -->
+        <div class="bg-emerald-500/5 dark:bg-emerald-500/10 rounded-xl p-3.5 border border-emerald-500/30 flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400 block">الوقت المستغرق (مذاكرة)</span>
+            <span class="text-[11px] text-emerald-600/70 dark:text-emerald-300/60 ltr-text">Active Study Duration</span>
+            <div id="total-study-time" class="mt-1 font-mono text-xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums ltr-text">00:00:00</div>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-500 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </div>
+        </div>
+
+        <!-- Total Rest Time (وقت الراحة / Rest) -->
+        <div class="bg-amber-500/5 dark:bg-amber-500/10 rounded-xl p-3.5 border border-amber-500/30 flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold text-amber-700 dark:text-amber-400 block">وقت الراحة / Rest</span>
+            <span class="text-[11px] text-amber-600/70 dark:text-amber-300/60">إجمالي الاستراحات اليومية</span>
+            <div id="total-rest-time" class="mt-1 font-mono text-xl font-extrabold text-amber-600 dark:text-amber-400 tabular-nums ltr-text">00:00:00</div>
+          </div>
+          <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-500 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zm4-7v3m4-3v3m4-3v3"/></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: INTERACTIVE STUDY TIMETABLE (4 COLUMNS) -->
+    <section class="bg-white dark:bg-clinical-800 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+            <span>جدول المذاكرة التفاعلي</span>
+            <span id="active-status-pill" class="hidden text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-semibold animate-pulse">جاري التسجيل...</span>
+          </h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">اختر نوع النشاط (محاضرة / مراجعة / أسئلة) لكل صف وشغّل المؤقت بدقة</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openSubjectManagerModal()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition">
+            + إدارة المواد / الأقسام
+          </button>
+          <button onclick="clearSampleData()" id="clear-sample-btn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20 transition">
+            مسح البيانات التجريبية
+          </button>
+        </div>
+      </div>
+
+      <!-- Responsive Table Wrapper -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-right border-collapse">
+          <thead>
+            <tr class="bg-slate-50 dark:bg-slate-900/90 text-slate-600 dark:text-slate-300 text-xs uppercase border-b border-slate-200 dark:border-slate-700">
+              <th class="py-3.5 px-3 text-center w-14 font-extrabold">#</th>
+              <th class="py-3.5 px-4 min-w-[200px] font-extrabold">اسم المادة / <span class="ltr-text font-mono">Subject</span></th>
+              <th class="py-3.5 px-4 min-w-[280px] font-extrabold">المحاضرة ونوع المذاكرة / <span class="ltr-text font-mono">Lecture</span></th>
+              <th class="py-3.5 px-4 min-w-[330px] font-extrabold">المؤقت التفاعلي والتقييم / <span class="ltr-text font-mono">Timer & Rating</span></th>
+            </tr>
+          </thead>
+          <tbody id="study-table-body" class="divide-y divide-slate-200 dark:divide-slate-700/70 text-sm">
+            <!-- Dynamic Rows Injected via JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Empty State -->
+      <div id="empty-table-state" class="hidden py-12 px-4 text-center">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mb-3">
+          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+        </div>
+        <h4 class="font-bold text-slate-700 dark:text-slate-200">لا توجد محاضرات مضافة لهذا اليوم</h4>
+        <p class="text-xs text-slate-500 mt-1 mb-4">ابدأ بإضافة أول محاضرة في راوند الطوارئ لتتبع وقتك وتقييم أدائك.</p>
+        <button onclick="addNewRow()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 transition">
+          + إضافة محاضرة الآن
+        </button>
+      </div>
+    </section>
+
+    <!-- SECTION 3: COMPREHENSIVE ANALYTICS & STATISTICS DASHBOARD -->
+    <section class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-lg font-extrabold flex items-center gap-2">
+          <span class="w-2.5 h-6 rounded-full bg-emerald-500 inline-block"></span>
+          <span>لوحة الإحصائيات وتحليل الأداء (محاضرات • مواد • أسبوعي)</span>
+        </h3>
+        <!-- Analytics Tab Switcher -->
+        <div class="flex bg-white dark:bg-clinical-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold">
+          <button onclick="switchAnalyticsTab('all')" id="tab-all" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white transition">عرض شامل</button>
+          <button onclick="switchAnalyticsTab('lectures')" id="tab-lectures" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">إحصائيات المحاضرات</button>
+          <button onclick="switchAnalyticsTab('subjects')" id="tab-subjects" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">إحصائيات المواد</button>
+        </div>
+      </div>
+
+      <!-- Grid: Weekly Chart + Phase Breakdown (Lecture vs Revision vs Questions) -->
+      <div id="analytics-charts-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Weekly Study vs Rest Chart (2 cols) -->
+        <div class="lg:col-span-2 bg-white dark:bg-clinical-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h4 class="font-bold text-sm sm:text-base">الإحصائية الأسبوعية (ساعات المذاكرة مقابل الراحة)</h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400">آخر 7 أيام شاملة اليوم المحدد</p>
+            </div>
+            <div id="weekly-total-badge" class="text-xs font-mono font-bold px-3 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 ltr-text">
+              Week: 0.0h
+            </div>
+          </div>
+          <div class="h-64 w-full">
+            <canvas id="weeklyChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Study Mode Distribution (Lecture vs Revision vs MCQs) -->
+        <div class="bg-white dark:bg-clinical-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+          <div>
+            <h4 class="font-bold text-sm sm:text-base">توزيع المذاكرة (محاضرة / مراجعة / أسئلة)</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400">إجمالي الوقت التراكمي لكل مرحلة</p>
+          </div>
+          <div class="h-48 w-full my-2 flex items-center justify-center">
+            <canvas id="phaseChart"></canvas>
+          </div>
+          <div id="phase-summary-list" class="grid grid-cols-3 gap-2 text-center text-xs pt-2 border-t border-slate-200 dark:border-slate-700">
+            <!-- Injected via JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Per-Subject Statistics Cards (إحصائية لكل مادة) -->
+      <div id="analytics-subjects-block" class="bg-white dark:bg-clinical-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h4 class="font-bold text-base">إحصائيات المواد / الأقسام (<span class="ltr-text">Emergency Medicine Modules</span>)</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400">إجمالي الساعات، عدد المحاضرات، ومتوسط التقييم لكل قسم في الطوارئ</p>
+          </div>
+        </div>
+        <div id="subject-stats-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <!-- Subject cards injected via JS -->
+        </div>
+      </div>
+
+      <!-- Per-Lecture Detailed Statistics Table (إحصائية لكل محاضرة) -->
+      <div id="analytics-lectures-block" class="bg-white dark:bg-clinical-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h4 class="font-bold text-base">سجل وإحصائيات المحاضرات التفصيلية</h4>
+            <p class="text-xs text-slate-500 dark:text-slate-400">تحليل الوقت المقضي في (الشرح + المراجعة + حل الأسئلة) وتقييم الاستيعاب لكل محاضرة</p>
+          </div>
+          <select id="lecture-stats-filter" onchange="renderLectureStatsTable()" class="text-xs font-bold bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none">
+            <option value="today">محاضرات اليوم المحدد</option>
+            <option value="all">كل المحاضرات المسجلة</option>
+          </select>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-right text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-900/80 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                <th class="py-2.5 px-3">المادة</th>
+                <th class="py-2.5 px-3">اسم المحاضرة</th>
+                <th class="py-2.5 px-3">وقت المحاضرة</th>
+                <th class="py-2.5 px-3">وقت المراجعة</th>
+                <th class="py-2.5 px-3">وقت الأسئلة</th>
+                <th class="py-2.5 px-3">الإجمالي</th>
+                <th class="py-2.5 px-3">التقييم والملاحظات</th>
+              </tr>
+            </thead>
+            <tbody id="lecture-stats-body" class="divide-y divide-slate-200 dark:divide-slate-700/60">
+              <!-- Injected via JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL 1: SESSION & LECTURE RATING MODAL (تقييم الجلسة والمحاضرة) -->
+  <div id="rating-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-clinical-800 rounded-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-700 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
+        <h3 class="text-lg font-extrabold">تقييم الجلسة والمحاضرة</h3>
+        <button onclick="closeRatingModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1">✕</button>
+      </div>
+      
+      <div id="rating-modal-subtitle" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 p-2.5 rounded-xl"></div>
+
+      <!-- Star Rating for Comprehension / Focus -->
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-2">مستوى التركيز والاستيعاب (من 5)</label>
+        <div class="flex items-center justify-center gap-2 bg-slate-100 dark:bg-slate-900 p-3 rounded-xl" id="star-selector">
+          <button type="button" onclick="setRatingStars(1)" class="star-btn text-2xl transition transform hover:scale-110" data-val="1">★</button>
+          <button type="button" onclick="setRatingStars(2)" class="star-btn text-2xl transition transform hover:scale-110" data-val="2">★</button>
+          <button type="button" onclick="setRatingStars(3)" class="star-btn text-2xl transition transform hover:scale-110" data-val="3">★</button>
+          <button type="button" onclick="setRatingStars(4)" class="star-btn text-2xl transition transform hover:scale-110" data-val="4">★</button>
+          <button type="button" onclick="setRatingStars(5)" class="star-btn text-2xl transition transform hover:scale-110" data-val="5">★</button>
+        </div>
+      </div>
+
+      <!-- Status Tag -->
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">حالة إنجاز المحاضرة</label>
+        <select id="rating-status-select" class="w-full rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-2.5 text-sm font-semibold focus:outline-none">
+          <option value="completed">مكتملة 100% (جاهزة للامتحان)</option>
+          <option value="needs_revision">تحتاج مراجعة إضافية</option>
+          <option value="needs_mcqs">تحتاج حل أسئلة / Cases</option>
+          <option value="in_progress">قيد الدراسة</option>
+        </select>
+      </div>
+
+      <!-- Clinical Pearl / Session Note -->
+      <div>
+        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">ملاحظة سريعة / أهم نقطة إكلينيكية (<span class="ltr-text">Clinical Pearl</span>)</label>
+        <textarea id="rating-note-input" rows="3" placeholder="مثال: جرعة الأدرينالين في Anaphylaxis هي 0.5mg IM في الفخذ..." class="w-full rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button onclick="closeRatingModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 transition">إلغاء</button>
+        <button onclick="saveSessionRating()" class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition">حفظ التقييم في الإحصائيات</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: GITHUB SYNC & BACKUP MODAL -->
+  <div id="github-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-clinical-800 rounded-2xl max-w-lg w-full p-6 border border-slate-200 dark:border-slate-700 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
+        <div class="flex items-center gap-2">
+          <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+          <h3 class="text-lg font-extrabold">الربط والمزامنة السحابية مع GitHub</h3>
+        </div>
+        <button onclick="closeGithubModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1">✕</button>
+      </div>
+
+      <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+        يمكنك ربط التطبيق بحسابك على <strong>GitHub</strong> لحفظ نسخة احتياطية من جدولك وإحصائياتك عبر <strong>GitHub Gist API</strong> والوصول إليها من أي جهاز (موبايل أو لابتوب)، كما يمكنك استضافة هذا الملف مجاناً على <strong>GitHub Pages</strong>.
+      </p>
+
+      <div class="space-y-3 bg-slate-50 dark:bg-slate-900/80 p-4 rounded-xl border border-slate-200 dark:border-slate-700">
+        <div>
+          <label class="block text-xs font-bold mb-1 ltr-text">GitHub Personal Access Token (PAT - gist scope)</label>
+          <input type="password" id="gh-token-input" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" class="w-full rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 p-2.5 text-xs font-mono ltr-text focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold mb-1 ltr-text">GitHub Gist ID (اتركه فارغاً لإنشاء Gist جديد تلقائياً)</label>
+          <input type="text" id="gh-gist-input" placeholder="مثال: a1b2c3d4e5f6g7h8i9j0" class="w-full rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 p-2.5 text-xs font-mono ltr-text focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button onclick="saveGithubConfig()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 dark:bg-slate-700 text-white hover:bg-slate-700 transition">
+            حفظ الإعدادات
+          </button>
+          <button onclick="syncToGithubGist()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5">
+            <span>↑ رفع البيانات إلى GitHub</span>
+          </button>
+          <button onclick="pullFromGithubGist()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition flex items-center gap-1.5">
+            <span>↓ استرجاع من GitHub</span>
+          </button>
+        </div>
+        <div id="gh-sync-log" class="text-[11px] font-mono text-slate-500 dark:text-slate-400 pt-1"></div>
+      </div>
+
+      <!-- Offline JSON Export / Import -->
+      <div class="border-t border-slate-200 dark:border-slate-700 pt-3">
+        <span class="block text-xs font-bold mb-2">نسخ احتياطي يدوي (ملف JSON لرفعه على Repo مباشرة)</span>
+        <div class="flex items-center gap-2">
+          <button onclick="exportDataJSON()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 transition">
+            تحميل ملف JSON
+          </button>
+          <label class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 transition cursor-pointer">
+            استيراد ملف JSON
+            <input type="file" accept=".json" onchange="importDataJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: SUBJECT MANAGER MODAL -->
+  <div id="subject-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-clinical-800 rounded-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-700 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
+        <h3 class="text-lg font-extrabold">إدارة مواد وأقسام راوند الطوارئ</h3>
+        <button onclick="closeSubjectManagerModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1">✕</button>
+      </div>
+      <div class="flex gap-2">
+        <input type="text" id="new-subject-input" placeholder="أضف مادة جديدة (مثال: Toxicology)" class="flex-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:outline-none" />
+        <button onclick="addCustomSubject()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500">إضافة</button>
+      </div>
+      <div id="subjects-list-container" class="max-h-60 overflow-y-auto space-y-1.5 divide-y divide-slate-100 dark:divide-slate-700/50">
+        <!-- Injected via JS -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. STATE & EMERGENCY MEDICINE DEFAULT DATA
+    // ==========================================
+    const DEFAULT_SUBJECTS = [
+      "Trauma & ATLS",
+      "Cardiac Emergencies (ACLS)",
+      "Shock & Resuscitation",
+      "Respiratory Emergencies",
+      "Toxicology & Overdose",
+      "Neurological Emergencies",
+      "Endocrine & Metabolic (DKA)",
+      "Pediatric & OB/GYN Emergencies"
+    ];
+
+    const STORAGE_KEY = "er_study_tracker_v1";
+    const GH_CONFIG_KEY = "er_study_gh_config_v1";
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60 * 1000);
+      return local.toISOString().split('T')[0];
+    }
+
+    let currentDate = getTodayISO();
+    let appState = {
+      subjects: [...DEFAULT_SUBJECTS],
+      days: {} // keyed by YYYY-MM-DD
+    };
+
+    // Active Timer Runtime State
+    let activeTimer = {
+      date: null,
+      rowId: null,
+      mode: null // 'study' | 'rest'
+    };
+    let timerInterval = null;
+    let currentRatingRowId = null;
+    let selectedStarValue = 5;
+
+    // Chart instances
+    let weeklyChartInstance = null;
+    let phaseChartInstance = null;
+
+    // ==========================================
+    // 2. INITIALIZATION & STORAGE
+    // ==========================================
+    function initApp() {
+      loadState();
+      ensureDayExists(currentDate);
+      document.getElementById('date-picker').value = currentDate;
+      updateGithubBadge();
+      renderAll();
+      startGlobalTick();
+    }
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.days) {
+            appState = parsed;
+            if (!appState.subjects || !appState.subjects.length) {
+              appState.subjects = [...DEFAULT_SUBJECTS];
+            }
+            return;
+          }
+        } catch (e) {
+          console.error("Failed to parse state:", e);
+        }
+      }
+      // Seed realistic Emergency Medicine data on first visit
+      seedEmergencyMedicineSample();
+    }
+
+    function seedEmergencyMedicineSample() {
+      const today = getTodayISO();
+      appState.days[today] = {
+        startingAt: "09:00",
+        finishingAt: "13:30",
+        totalRestSeconds: 1500, // 25 mins rest
+        isSample: true,
+        rows: [
+          {
+            id: "row_" + Date.now() + "_1",
+            subject: "Trauma & ATLS",
+            lecture: "Primary Survey (ABCDE) & Airway Management",
+            activePhase: "lecture", // 'lecture' | 'revision' | 'questions'
+            times: { lecture: 3600, revision: 1200, questions: 900 },
+            restSeconds: 600,
+            rating: 5,
+            status: "completed",
+            note: "تأمين مجرى الهواء مع تثبيت الفقرات العنقية C-Spine protection أولوية قصوى."
+          },
+          {
+            id: "row_" + Date.now() + "_2",
+            subject: "Cardiac Emergencies (ACLS)",
+            lecture: "STEMI, NSTEMI & Tachyarrhythmia Algorithms",
+            activePhase: "questions",
+            times: { lecture: 2700, revision: 900, questions: 1800 },
+            restSeconds: 600,
+            rating: 4,
+            status: "needs_revision",
+            note: "مراجعة جرعات Amiodarone و Synchronized Cardioversion في حالات Unstable VT."
+          },
+          {
+            id: "row_" + Date.now() + "_3",
+            subject: "Toxicology & Overdose",
+            lecture: "Toxidromes & Antidotes (Organophosphates, Paracetamol)",
+            activePhase: "revision",
+            times: { lecture: 2400, revision: 1500, questions: 600 },
+            restSeconds: 300,
+            rating: 5,
+            status: "completed",
+            note: "Atropine حتى جفاف إفرازات الصدر (Drying of secretions) وليس اتساع الحدقة."
+          }
+        ]
+      };
+      saveState();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    }
+
+    function ensureDayExists(dateStr) {
+      if (!appState.days[dateStr]) {
+        appState.days[dateStr] = {
+          startingAt: "",
+          finishingAt: "",
+          totalRestSeconds: 0,
+          rows: []
+        };
+      }
+    }
+
+    // ==========================================
+    // 3. DATE NAVIGATION & HEADER METRICS
+    // ==========================================
+    function selectDate(newDate) {
+      if (!newDate) return;
+      stopActiveTimer();
+      currentDate = newDate;
+      ensureDayExists(currentDate);
+      document.getElementById('date-picker').value = currentDate;
+      renderAll();
+    }
+
+    function changeDate(deltaDays) {
+      const parts = currentDate.split('-').map(Number);
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      d.setDate(d.getDate() + deltaDays);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      selectDate(`${yyyy}-${mm}-${dd}`);
+    }
+
+    function goToToday() {
+      selectDate(getTodayISO());
+    }
+
+    function updateDayMeta(field, val) {
+      ensureDayExists(currentDate);
+      appState.days[currentDate][field] = val;
+      saveState();
+    }
+
+    function renderHeaderInfo() {
+      const dayObj = appState.days[currentDate];
+      const parts = currentDate.split('-').map(Number);
+      const dateObj = new Date(parts[0], parts[1] - 1, parts[2]);
+
+      const dayNameAr = dateObj.toLocaleDateString('ar-EG', { weekday: 'long' });
+      const fullDateAr = dateObj.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+      const fullDateEn = dateObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+
+      document.getElementById('display-day-name').textContent = dayNameAr;
+      document.getElementById('display-full-date').textContent = `${fullDateAr}  |  ${fullDateEn}`;
+
+      document.getElementById('starting-at-input').value = dayObj.startingAt || "";
+      document.getElementById('finishing-at-input').value = dayObj.finishingAt || "";
+
+      // Compute total active study seconds across all rows for currentDate
+      let totalStudySec = 0;
+      dayObj.rows.forEach(r => {
+        totalStudySec += (r.times.lecture || 0) + (r.times.revision || 0) + (r.times.questions || 0);
+      });
+
+      document.getElementById('total-study-time').textContent = formatSeconds(totalStudySec);
+      document.getElementById('total-rest-time').textContent = formatSeconds(dayObj.totalRestSeconds || 0);
+
+      // Show/Hide clear sample button
+      const clearBtn = document.getElementById('clear-sample-btn');
+      if (dayObj.isSample) {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+    }
+
+    // ==========================================
+    // 4. TABLE OPERATIONS & INTERACTIVE TIMER
+    // ==========================================
+    function addNewRow() {
+      ensureDayExists(currentDate);
+      const dayObj = appState.days[currentDate];
+      dayObj.rows.push({
+        id: "row_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
+        subject: appState.subjects[0] || "Trauma & ATLS",
+        lecture: "",
+        activePhase: "lecture",
+        times: { lecture: 0, revision: 0, questions: 0 },
+        restSeconds: 0,
+        rating: 0,
+        status: "in_progress",
+        note: ""
+      });
+      saveState();
+      renderAll();
+      showToast("تمت إضافة صف جديد للمحاضرة", "success");
+    }
+
+    function deleteRow(rowId) {
+      if (activeTimer.rowId === rowId) {
+        stopActiveTimer();
+      }
+      const dayObj = appState.days[currentDate];
+      dayObj.rows = dayObj.rows.filter(r => r.id !== rowId);
+      saveState();
+      renderAll();
+      showToast("تم حذف الصف", "info");
+    }
+
+    function clearSampleData() {
+      stopActiveTimer();
+      appState.days[currentDate] = {
+        startingAt: "",
+        finishingAt: "",
+        totalRestSeconds: 0,
+        isSample: false,
+        rows: []
+      };
+      saveState();
+      renderAll();
+      showToast("تم مسح البيانات التجريبية، جاهز لبدء يومك!", "success");
+    }
+
+    function updateRowField(rowId, field, value) {
+      const row = appState.days[currentDate].rows.find(r => r.id === rowId);
+      if (row) {
+        row[field] = value;
+        saveState();
+        renderAnalytics();
+      }
+    }
+
+    function setRowPhase(rowId, phase) {
+      const row = appState.days[currentDate].rows.find(r => r.id === rowId);
+      if (row) {
+        row.activePhase = phase;
+        saveState();
+        renderTable();
+      }
+    }
+
+    // Timer Controls: Start, Stop, Rest, Restart
+    function handleTimerAction(rowId, action) {
+      const dayObj = appState.days[currentDate];
+      const row = dayObj.rows.find(r => r.id === rowId);
+      if (!row) return;
+
+      const nowTimeStr = getCurrentHHMM();
+
+      if (action === 'start') {
+        // Auto-capture Starting At if empty
+        if (!dayObj.startingAt) {
+          dayObj.startingAt = nowTimeStr;
+        }
+        dayObj.finishingAt = nowTimeStr;
+        activeTimer = { date: currentDate, rowId: rowId, mode: 'study' };
+        document.getElementById('active-status-pill').classList.remove('hidden');
+        document.getElementById('active-status-pill').textContent = `جاري المذاكرة: ${row.lecture || row.subject}`;
+        document.getElementById('active-status-pill').className = "text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-500 font-semibold animate-pulse";
+        showToast(`بدأ المؤقت: ${row.lecture || row.subject}`, "success");
+      } 
+      else if (action === 'stop') {
+        if (activeTimer.rowId === rowId) {
+          dayObj.finishingAt = nowTimeStr;
+          stopActiveTimer();
+          showToast("تم إيقاف المؤقت مؤقتاً", "info");
+        }
+      } 
+      else if (action === 'rest') {
+        if (!dayObj.startingAt) {
+          dayObj.startingAt = nowTimeStr;
+        }
+        dayObj.finishingAt = nowTimeStr;
+        activeTimer = { date: currentDate, rowId: rowId, mode: 'rest' };
+        document.getElementById('active-status-pill').classList.remove('hidden');
+        document.getElementById('active-status-pill').textContent = "وقت راحة (Rest)...";
+        document.getElementById('active-status-pill').className = "text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-500 font-semibold animate-pulse";
+        showToast("بدأت الاستراحة (Rest) - يتم احتساب وقت الراحة", "warning");
+      } 
+      else if (action === 'restart') {
+        if (activeTimer.rowId === rowId) {
+          stopActiveTimer();
+        }
+        // Reset current active phase time or all row study times
+        row.times[row.activePhase] = 0;
+        showToast(`تمت إعادة ضبط مؤقت (${getPhaseLabelAr(row.activePhase)}) إلى 00:00`, "info");
+      }
+
+      saveState();
+      renderHeaderInfo();
+      renderTable();
+      renderAnalytics();
+    }
+
+    function stopActiveTimer() {
+      activeTimer = { date: null, rowId: null, mode: null };
+      const pill = document.getElementById('active-status-pill');
+      if (pill) pill.classList.add('hidden');
+    }
+
+    function startGlobalTick() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!activeTimer.rowId || !activeTimer.date) return;
+
+        const dayObj = appState.days[activeTimer.date];
+        if (!dayObj) return;
+        const row = dayObj.rows.find(r => r.id === activeTimer.rowId);
+        if (!row) return;
+
+        if (activeTimer.mode === 'study') {
+          const phase = row.activePhase || 'lecture';
+          row.times[phase] = (row.times[phase] || 0) + 1;
+          dayObj.finishingAt = getCurrentHHMM();
+        } else if (activeTimer.mode === 'rest') {
+          row.restSeconds = (row.restSeconds || 0) + 1;
+          dayObj.totalRestSeconds = (dayObj.totalRestSeconds || 0) + 1;
+          dayObj.finishingAt = getCurrentHHMM();
+        }
+
+        // Update DOM live without full table re-render (preserves input focus)
+        updateLiveTimerDOM(row);
+        if (activeTimer.date === currentDate) {
+          renderHeaderInfo();
+        }
+
+        // Persist every 5 seconds
+        const totalTicks = (row.times.lecture + row.times.revision + row.times.questions + row.restSeconds);
+        if (totalTicks % 5 === 0) {
+          saveState();
+          renderAnalytics();
+        }
+      }, 1000);
+    }
+
+    function updateLiveTimerDOM(row) {
+      const timerDisplay = document.getElementById(`timer-display-${row.id}`);
+      const subBreakdown = document.getElementById(`sub-breakdown-${row.id}`);
+      if (timerDisplay) {
+        if (activeTimer.mode === 'rest') {
+          timerDisplay.textContent = formatMMSS(row.restSeconds || 0);
+        } else {
+          const totalRowSec = (row.times.lecture || 0) + (row.times.revision || 0) + (row.times.questions || 0);
+          timerDisplay.textContent = formatMMSS(totalRowSec);
+        }
+      }
+      if (subBreakdown) {
+        subBreakdown.innerHTML = renderRowPhaseBadgesHTML(row);
+      }
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('study-table-body');
+      const emptyState = document.getElementById('empty-table-state');
+      const rows = appState.days[currentDate].rows;
+
+      if (!rows.length) {
+        tbody.innerHTML = "";
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      tbody.innerHTML = rows.map((row, idx) => {
+        const isStudyActive = activeTimer.date === currentDate && activeTimer.rowId === row.id && activeTimer.mode === 'study';
+        const isRestActive = activeTimer.date === currentDate && activeTimer.rowId === row.id && activeTimer.mode === 'rest';
+        const rowHighlightClass = isStudyActive ? 'active-study-row bg-emerald-500/5' : (isRestActive ? 'active-rest-row bg-amber-500/5' : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40');
+
+        const totalRowStudySec = (row.times.lecture || 0) + (row.times.revision || 0) + (row.times.questions || 0);
+        const displayClock = isRestActive ? formatMMSS(row.restSeconds || 0) : formatMMSS(totalRowStudySec);
+
+        // Subject Options
+        const subjectOptions = appState.subjects.map(sub => 
+          `<option value="${escapeHtml(sub)}" ${row.subject === sub ? 'selected' : ''}>${escapeHtml(sub)}</option>`
+        ).join('');
+
+        // Rating Stars Display
+        const starsHtml = row.rating > 0 
+          ? `<span class="text-amber-400 font-bold">${'★'.repeat(row.rating)}<span class="text-slate-300 dark:text-slate-600">${'★'.repeat(5 - row.rating)}</span></span>`
+          : `<span class="text-slate-400 text-[11px]">لم يُقيّم</span>`;
+
+        return `
+          <tr class="transition border-b border-slate-200 dark:border-slate-700/70 ${rowHighlightClass}">
+            <!-- Column 1: # Index -->
+            <td class="py-3.5 px-3 text-center align-top">
+              <div class="w-8 h-8 mx-auto rounded-lg bg-slate-100 dark:bg-slate-900 font-mono font-extrabold text-slate-700 dark:text-slate-200 flex items-center justify-center border border-slate-200 dark:border-slate-700">
+                ${idx + 1}
+              </div>
+              <button onclick="deleteRow('${row.id}')" class="mt-2 text-[11px] text-slate-400 hover:text-rose-500 transition" title="حذف الصف">
+                حذف
+              </button>
+            </td>
+
+            <!-- Column 2: Subject / اسم المادة -->
+            <td class="py-3.5 px-4 align-top">
+              <select onchange="updateRowField('${row.id}', 'subject', this.value)" class="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 ltr-text">
+                ${subjectOptions}
+              </select>
+              <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                <span>التقييم: ${starsHtml}</span>
+                ${row.status === 'completed' ? '<span class="text-emerald-500 font-bold">✓ مكتملة</span>' : ''}
+              </div>
+            </td>
+
+            <!-- Column 3: Lecture & Study Mode (محاضرة / مراجعة / أسئلة) -->
+            <td class="py-3.5 px-4 align-top space-y-2">
+              <input type="text" value="${escapeHtml(row.lecture)}" onchange="updateRowField('${row.id}', 'lecture', this.value)" placeholder="اكتب اسم المحاضرة أو الموضوع..." class="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              
+              <!-- Phase Selector Pills: محاضرة | مراجعة | أسئلة -->
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button onclick="setRowPhase('${row.id}', 'lecture')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${row.activePhase === 'lecture' ? 'bg-cyan-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'}">
+                  📖 محاضرة
+                </button>
+                <button onclick="setRowPhase('${row.id}', 'revision')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${row.activePhase === 'revision' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'}">
+                  🔄 مراجعة
+                </button>
+                <button onclick="setRowPhase('${row.id}', 'questions')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${row.activePhase === 'questions' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'}">
+                  ✍️ أسئلة MCQs
+                </button>
+              </div>
+
+              <!-- Live Phase Sub-Counters -->
+              <div id="sub-breakdown-${row.id}" class="flex items-center gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400 flex-wrap">
+                ${renderRowPhaseBadgesHTML(row)}
+              </div>
+            </td>
+
+            <!-- Column 4: Interactive Timer (MM:SS) + Start, Stop, Rest, Restart + Rating Button -->
+            <td class="py-3.5 px-4 align-top">
+              <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-2 bg-slate-900 text-white px-3.5 py-2 rounded-xl border border-slate-700">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full ${isStudyActive ? 'bg-emerald-400 animate-ping' : (isRestActive ? 'bg-amber-400 animate-ping' : 'bg-slate-500')}"></span>
+                    <span class="text-[11px] text-slate-400 font-semibold">${isRestActive ? 'REST' : getPhaseLabelAr(row.activePhase)}</span>
+                  </div>
+                  <div id="timer-display-${row.id}" class="font-mono text-xl font-extrabold tracking-wider tabular-nums ltr-text ${isRestActive ? 'text-amber-400' : (isStudyActive ? 'text-emerald-400' : 'text-white')}">
+                    ${displayClock}
+                  </div>
+                </div>
+
+                <!-- 4 Required Control Buttons: Start, Stop, Rest, Restart -->
+                <div class="grid grid-cols-4 gap-1.5 ltr-text">
+                  <button onclick="handleTimerAction('${row.id}', 'start')" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition shadow-sm flex items-center justify-center gap-1">
+                    <span>▶</span><span>Start</span>
+                  </button>
+                  <button onclick="handleTimerAction('${row.id}', 'stop')" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition shadow-sm flex items-center justify-center gap-1">
+                    <span>⏸</span><span>Stop</span>
+                  </button>
+                  <button onclick="handleTimerAction('${row.id}', 'rest')" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow-sm flex items-center justify-center gap-1">
+                    <span>☕</span><span>Rest</span>
+                  </button>
+                  <button onclick="handleTimerAction('${row.id}', 'restart')" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 transition flex items-center justify-center gap-1">
+                    <span>↺</span><span>Restart</span>
+                  </button>
+                </div>
+
+                <!-- Session & Lecture Rating Button -->
+                <button onclick="openRatingModal('${row.id}')" class="w-full py-1.5 px-3 rounded-xl text-xs font-bold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30 transition flex items-center justify-center gap-1.5">
+                  <span>⭐</span>
+                  <span>تقييم الجلسة والمحاضرة (${row.rating > 0 ? row.rating + '/5' : 'أضف تقييمك'})</span>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderRowPhaseBadgesHTML(row) {
+      return `
+        <span class="px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-600 dark:text-cyan-400">محاضرة: ${formatMMSS(row.times.lecture || 0)}</span>
+        <span class="px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">مراجعة: ${formatMMSS(row.times.revision || 0)}</span>
+        <span class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">أسئلة: ${formatMMSS(row.times.questions || 0)}</span>
+      `;
+    }
+
+    // ==========================================
+    // 5. RATING MODAL LOGIC
+    // ==========================================
+    function openRatingModal(rowId) {
+      const row = appState.days[currentDate].rows.find(r => r.id === rowId);
+      if (!row) return;
+      currentRatingRowId = rowId;
+      selectedStarValue = row.rating || 5;
+
+      document.getElementById('rating-modal-subtitle').textContent = `${row.subject} — ${row.lecture || 'محاضرة بدون عنوان'}`;
+      document.getElementById('rating-status-select').value = row.status || 'completed';
+      document.getElementById('rating-note-input').value = row.note || '';
+      setRatingStars(selectedStarValue);
+
+      document.getElementById('rating-modal').classList.remove('hidden');
+    }
+
+    function closeRatingModal() {
+      document.getElementById('rating-modal').classList.add('hidden');
+      currentRatingRowId = null;
+    }
+
+    function setRatingStars(val) {
+      selectedStarValue = val;
+      document.querySelectorAll('#star-selector .star-btn').forEach(btn => {
+        const starVal = Number(btn.getAttribute('data-val'));
+        if (starVal <= val) {
+          btn.classList.add('text-amber-400');
+          btn.classList.remove('text-slate-300', 'dark:text-slate-600');
+        } else {
+          btn.classList.remove('text-amber-400');
+          btn.classList.add('text-slate-300', 'dark:text-slate-600');
+        }
+      });
+    }
+
+    function saveSessionRating() {
+      if (!currentRatingRowId) return;
+      const row = appState.days[currentDate].rows.find(r => r.id === currentRatingRowId);
+      if (row) {
+        row.rating = selectedStarValue;
+        row.status = document.getElementById('rating-status-select').value;
+        row.note = document.getElementById('rating-note-input').value.trim();
+        saveState();
+        renderTable();
+        renderAnalytics();
+        showToast("تم حفظ تقييم المحاضرة وتحديث الإحصائيات!", "success");
+      }
+      closeRatingModal();
+    }
+
+    // ==========================================
+    // 6. ANALYTICS & CHARTS (DAY, WEEK, SUBJECT, LECTURE)
+    // ==========================================
+    function switchAnalyticsTab(tab) {
+      ['all', 'lectures', 'subjects'].forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          btn.className = "px-3 py-1.5 rounded-lg bg-emerald-600 text-white transition";
+        } else {
+          btn.className = "px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition";
+        }
+      });
+
+      const chartsGrid = document.getElementById('analytics-charts-grid');
+      const subjectsBlock = document.getElementById('analytics-subjects-block');
+      const lecturesBlock = document.getElementById('analytics-lectures-block');
+
+      if (tab === 'all') {
+        chartsGrid.classList.remove('hidden');
+        subjectsBlock.classList.remove('hidden');
+        lecturesBlock.classList.remove('hidden');
+      } else if (tab === 'lectures') {
+        chartsGrid.classList.add('hidden');
+        subjectsBlock.classList.add('hidden');
+        lecturesBlock.classList.remove('hidden');
+      } else if (tab === 'subjects') {
+        chartsGrid.classList.add('hidden');
+        subjectsBlock.classList.remove('hidden');
+        lecturesBlock.classList.add('hidden');
+      }
+    }
+
+    function renderAnalytics() {
+      renderWeeklyChart();
+      renderPhaseChart();
+      renderSubjectStatsCards();
+      renderLectureStatsTable();
+    }
+
+    function renderWeeklyChart() {
+      const labels = [];
+      const studyHours = [];
+      const restHours = [];
+      let totalWeekStudySec = 0;
+
+      const parts = currentDate.split('-').map(Number);
+      const baseDate = new Date(parts[0], parts[1] - 1, parts[2]);
+
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(baseDate);
+        d.setDate(baseDate.getDate() - i);
+        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const dayLabel = d.toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric' });
+        labels.push(dayLabel);
+
+        const dayData = appState.days[iso];
+        let sSec = 0;
+        let rSec = 0;
+        if (dayData) {
+          rSec = dayData.totalRestSeconds || 0;
+          dayData.rows.forEach(r => {
+            sSec += (r.times.lecture || 0) + (r.times.revision || 0) + (r.times.questions || 0);
+          });
+        }
+        totalWeekStudySec += sSec;
+        studyHours.push(Number((sSec / 3600).toFixed(2)));
+        restHours.push(Number((rSec / 3600).toFixed(2)));
+      }
+
+      document.getElementById('weekly-total-badge').textContent = `Week Total: ${(totalWeekStudySec / 3600).toFixed(1)}h`;
+
+      const ctx = document.getElementById('weeklyChart').getContext('2d');
+      if (weeklyChartInstance) weeklyChartInstance.destroy();
+
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#94a3b8' : '#475569';
+      const gridColor = isDark ? 'rgba(51, 65, 85, 0.4)' : 'rgba(203, 213, 225, 0.5)';
+
+      weeklyChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'ساعات المذاكرة',
+              data: studyHours,
+              backgroundColor: '#10b981',
+              borderRadius: 6,
+            },
+            {
+              label: 'ساعات الراحة (Rest)',
+              data: restHours,
+              backgroundColor: '#f59e0b',
+              borderRadius: 6,
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: textColor, font: { family: 'Cairo', weight: 'bold' } } }
+          },
+          scales: {
+            x: { ticks: { color: textColor, font: { family: 'Cairo' } }, grid: { display: false } },
+            y: { ticks: { color: textColor }, grid: { color: gridColor }, beginAtZero: true }
+          }
+        }
+      });
+    }
+
+    function renderPhaseChart() {
+      let lecTotal = 0, revTotal = 0, qTotal = 0;
+      Object.values(appState.days).forEach(day => {
+        day.rows.forEach(r => {
+          lecTotal += r.times.lecture || 0;
+          revTotal += r.times.revision || 0;
+          qTotal += r.times.questions || 0;
+        });
+      });
+
+      document.getElementById('phase-summary-list').innerHTML = `
+        <div>
+          <span class="block text-cyan-500 font-bold">محاضرات</span>
+          <span class="font-mono font-bold ltr-text">${(lecTotal / 3600).toFixed(1)}h</span>
+        </div>
+        <div>
+          <span class="block text-indigo-400 font-bold">مراجعة</span>
+          <span class="font-mono font-bold ltr-text">${(revTotal / 3600).toFixed(1)}h</span>
+        </div>
+        <div>
+          <span class="block text-emerald-500 font-bold">أسئلة</span>
+          <span class="font-mono font-bold ltr-text">${(qTotal / 3600).toFixed(1)}h</span>
+        </div>
+      `;
+
+      const ctx = document.getElementById('phaseChart').getContext('2d');
+      if (phaseChartInstance) phaseChartInstance.destroy();
+
+      const hasData = (lecTotal + revTotal + qTotal) > 0;
+      phaseChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['محاضرة', 'مراجعة', 'أسئلة MCQs'],
+          datasets: [{
+            data: hasData ? [lecTotal, revTotal, qTotal] : [1, 1, 1],
+            backgroundColor: hasData ? ['#06b6d4', '#6366f1', '#10b981'] : ['#334155', '#475569', '#64748b'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '68%',
+          plugins: {
+            legend: { display: false }
+          }
+        }
+      });
+    }
+
+    function renderSubjectStatsCards() {
+      const statsMap = {};
+      appState.subjects.forEach(sub => {
+        statsMap[sub] = { seconds: 0, count: 0, ratingSum: 0, ratedCount: 0 };
+      });
+
+      Object.values(appState.days).forEach(day => {
+        day.rows.forEach(r => {
+          if (!statsMap[r.subject]) {
+            statsMap[r.subject] = { seconds: 0, count: 0, ratingSum: 0, ratedCount: 0 };
+          }
+          const sec = (r.times.lecture || 0) + (r.times.revision || 0) + (r.times.questions || 0);
+          statsMap[r.subject].seconds += sec;
+          statsMap[r.subject].count += 1;
+          if (r.rating > 0) {
+            statsMap[r.subject].ratingSum += r.rating;
+            statsMap[r.subject].ratedCount += 1;
+          }
+        });
+      });
+
+      const grid = document.getElementById('subject-stats-grid');
+      grid.innerHTML = Object.entries(statsMap).map(([sub, data]) => {
+        const hours = (data.seconds / 3600).toFixed(1);
+        const avgRating = data.ratedCount > 0 ? (data.ratingSum / data.ratedCount).toFixed(1) : "—";
+        const progressPct = Math.min(100, Math.round((data.seconds / (10 * 3600)) * 100)); // Target 10h per module benchmark
+
+        return `
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/70 flex flex-col justify-between gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <h5 class="font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 ltr-text">${escapeHtml(sub)}</h5>
+              <span class="text-xs font-mono font-bold text-amber-400 shrink-0">★ ${avgRating}</span>
+            </div>
+            <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+              <span>${data.count} محاضرة</span>
+              <span class="font-mono font-extrabold text-emerald-600 dark:text-emerald-400 ltr-text">${hours} hrs</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div class="h-full bg-gradient-to-l from-emerald-500 to-cyan-500 rounded-full" style="width: ${progressPct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderLectureStatsTable() {
+      const filter = document.getElementById('lecture-stats-filter').value;
+      const tbody = document.getElementById('lecture-stats-body');
+      let entries = [];
+
+      if (filter === 'today') {
+        const dayObj = appState.days[currentDate];
+        if (dayObj) {
+          entries = dayObj.rows.map(r => ({ ...r, date: currentDate }));
+        }
+      } else {
+        Object.entries(appState.days).forEach(([date, dayObj]) => {
+          dayObj.rows.forEach(r => entries.push({ ...r, date }));
+        });
+      }
+
+      if (!entries.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">لا توجد بيانات محاضرات لعرضها</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = entries.map(r => {
+        const lecSec = r.times.lecture || 0;
+        const revSec = r.times.revision || 0;
+        const qSec = r.times.questions || 0;
+        const total = lecSec + revSec + qSec;
+
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+            <td class="py-2.5 px-3 font-bold text-xs ltr-text">${escapeHtml(r.subject)}</td>
+            <td class="py-2.5 px-3 font-semibold">
+              <div>${escapeHtml(r.lecture || 'بدون عنوان')}</div>
+              ${filter === 'all' ? `<span class="text-[10px] text-slate-400 font-mono">${r.date}</span>` : ''}
+            </td>
+            <td class="py-2.5 px-3 font-mono text-cyan-600 dark:text-cyan-400 ltr-text">${formatMMSS(lecSec)}</td>
+            <td class="py-2.5 px-3 font-mono text-indigo-600 dark:text-indigo-400 ltr-text">${formatMMSS(revSec)}</td>
+            <td class="py-2.5 px-3 font-mono text-emerald-600 dark:text-emerald-400 ltr-text">${formatMMSS(qSec)}</td>
+            <td class="py-2.5 px-3 font-mono font-extrabold ltr-text">${formatSeconds(total)}</td>
+            <td class="py-2.5 px-3">
+              <div class="flex items-center gap-1.5">
+                <span class="text-amber-400 font-bold">${r.rating ? '★ ' + r.rating + '/5' : '—'}</span>
+                ${r.note ? `<span class="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[160px]" title="${escapeHtml(r.note)}">(${escapeHtml(r.note)})</span>` : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // 7. GITHUB GIST API INTEGRATION & JSON BACKUP
+    // ==========================================
+    function getGithubConfig() {
+      try {
+        return JSON.parse(localStorage.getItem(GH_CONFIG_KEY)) || { token: "", gistId: "" };
+      } catch {
+        return { token: "", gistId: "" };
+      }
+    }
+
+    function updateGithubBadge() {
+      const cfg = getGithubConfig();
+      const dot = document.getElementById('github-dot');
+      const label = document.getElementById('github-btn-label');
+      if (cfg.token && cfg.gistId) {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        label.textContent = "GitHub متصل";
+      } else if (cfg.token) {
+        dot.className = "w-2 h-2 rounded-full bg-amber-400";
+        label.textContent = "جاهز للرفع";
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-slate-400";
+        label.textContent = "مزامنة GitHub";
+      }
+    }
+
+    function openGithubModal() {
+      const cfg = getGithubConfig();
+      document.getElementById('gh-token-input').value = cfg.token || "";
+      document.getElementById('gh-gist-input').value = cfg.gistId || "";
+      document.getElementById('github-modal').classList.remove('hidden');
+    }
+
+    function closeGithubModal() {
+      document.getElementById('github-modal').classList.add('hidden');
+    }
+
+    function saveGithubConfig() {
+      const token = document.getElementById('gh-token-input').value.trim();
+      const gistId = document.getElementById('gh-gist-input').value.trim();
+      localStorage.setItem(GH_CONFIG_KEY, JSON.stringify({ token, gistId }));
+      updateGithubBadge();
+      document.getElementById('gh-sync-log').textContent = "✓ تم حفظ بيانات الربط محلياً.";
+      showToast("تم حفظ إعدادات GitHub", "success");
+    }
+
+    async function syncToGithubGist() {
+      const token = document.getElementById('gh-token-input').value.trim();
+      let gistId = document.getElementById('gh-gist-input').value.trim();
+      const logEl = document.getElementById('gh-sync-log');
+
+      if (!token) {
+        logEl.textContent = "⚠ يرجى إدخال GitHub Personal Access Token أولاً.";
+        showToast("أدخل GitHub Token أولاً", "warning");
+        return;
+      }
+
+      logEl.textContent = "⏳ جاري رفع البيانات إلى GitHub Gist...";
+      const payload = {
+        description: "Emergency Medicine Study Timetable & Analytics Backup",
+        public: false,
+        files: {
+          "er_study_timetable.json": {
+            content: JSON.stringify(appState, null, 2)
+          }
+        }
+      };
+
+      try {
+        const url = gistId ? `https://api.github.com/gists/${gistId}` : `https://api.github.com/gists`;
+        const method = gistId ? "PATCH" : "POST";
+
+        const res = await fetch(url, {
+          method,
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Accept": "application/vnd.github+json",
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+
+        document.getElementById('gh-gist-input').value = data.id;
+        localStorage.setItem(GH_CONFIG_KEY, JSON.stringify({ token, gistId: data.id }));
+        updateGithubBadge();
+
+        logEl.textContent = `✓ تمت المزامنة بنجاح! Gist ID: ${data.id}`;
+        showToast("تم رفع الجدول والإحصائيات إلى GitHub بنجاح!", "success");
+      } catch (err) {
+        logEl.textContent = `✕ فشل الاتصال بـ GitHub: ${err.message}`;
+        showToast("فشل الرفع إلى GitHub، تأكد من صلاحية التوكن", "error");
+      }
+    }
+
+    async function pullFromGithubGist() {
+      const token = document.getElementById('gh-token-input').value.trim();
+      const gistId = document.getElementById('gh-gist-input').value.trim();
+      const logEl = document.getElementById('gh-sync-log');
+
+      if (!token || !gistId) {
+        logEl.textContent = "⚠ يرجى إدخال Token و Gist ID لاسترجاع البيانات.";
+        return;
+      }
+
+      logEl.textContent = "⏳ جاري سحب البيانات من GitHub...";
+      try {
+        const res = await fetch(`https://api.github.com/gists/${gistId}`, {
+          headers: {
+            "Authorization": `Bearer ${token}`,
+            "Accept": "application/vnd.github+json"
+          }
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const fileContent = data.files["er_study_timetable.json"]?.content;
+        if (!fileContent) throw new Error("الملف غير موجود داخل هذا الـ Gist");
+
+        const parsed = JSON.parse(fileContent);
+        if (parsed && parsed.days) {
+          stopActiveTimer();
+          appState = parsed;
+          ensureDayExists(currentDate);
+          saveState();
+          renderAll();
+          logEl.textContent = "✓ تم استرجاع وتحديث جدولك من GitHub بنجاح!";
+          showToast("تمت مزامنة البيانات من GitHub بنجاح!", "success");
+        }
+      } catch (err) {
+        logEl.textContent = `✕ خطأ أثناء الاسترجاع: ${err.message}`;
+        showToast("تعذر استرجاع البيانات من GitHub", "error");
+      }
+    }
+
+    function exportDataJSON() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
+      const dlAnchor = document.createElement('a');
+      dlAnchor.setAttribute("href", dataStr);
+      dlAnchor.setAttribute("download", `ER_Study_Backup_${currentDate}.json`);
+      document.body.appendChild(dlAnchor);
+      dlAnchor.click();
+      dlAnchor.remove();
+      showToast("تم تحميل ملف النسخة الاحتياطية JSON", "success");
+    }
+
+    function importDataJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && parsed.days) {
+            stopActiveTimer();
+            appState = parsed;
+            ensureDayExists(currentDate);
+            saveState();
+            renderAll();
+            showToast("تم استيراد البيانات بنجاح!", "success");
+          }
+        } catch {
+          showToast("ملف JSON غير صالح", "error");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // ==========================================
+    // 8. SUBJECT MANAGER & UTILITIES
+    // ==========================================
+    function openSubjectManagerModal() {
+      renderSubjectsList();
+      document.getElementById('subject-modal').classList.remove('hidden');
+    }
+
+    function closeSubjectManagerModal() {
+      document.getElementById('subject-modal').classList.add('hidden');
+      renderTable();
+      renderAnalytics();
+    }
+
+    function renderSubjectsList() {
+      const container = document.getElementById('subjects-list-container');
+      container.innerHTML = appState.subjects.map((sub, i) => `
+        <div class="flex items-center justify-between py-2 px-2 text-sm">
+          <span class="font-bold ltr-text">${escapeHtml(sub)}</span>
+          ${appState.subjects.length > 1 ? `<button onclick="removeSubject(${i})" class="text-xs text-rose-500 hover:underline">حذف</button>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function addCustomSubject() {
+      const input = document.getElementById('new-subject-input');
+      const val = input.value.trim();
+      if (!val) return;
+      if (!appState.subjects.includes(val)) {
+        appState.subjects.push(val);
+        saveState();
+        renderSubjectsList();
+        showToast(`تمت إضافة "${val}"`, "success");
+      }
+      input.value = "";
+    }
+
+    function removeSubject(index) {
+      appState.subjects.splice(index, 1);
+      saveState();
+      renderSubjectsList();
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+      renderAnalytics(); // Refresh chart colors
+    }
+
+    function formatMMSS(totalSec) {
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function formatSeconds(totalSec) {
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function getCurrentHHMM() {
+      const now = new Date();
+      return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function getPhaseLabelAr(phase) {
+      if (phase === 'revision') return 'مراجعة';
+      if (phase === 'questions') return 'أسئلة';
+      return 'محاضرة';
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function showToast(msg, type = "info") {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: "bg-emerald-600 text-white",
+        warning: "bg-amber-500 text-slate-950",
+        error: "bg-rose-600 text-white",
+        info: "bg-slate-800 text-white border border-slate-700"
+      };
+      toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.textContent = msg;
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+      setTimeout(() => {
+        toast.classList.add('opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    function renderAll() {
+      renderHeaderInfo();
+      renderTable();
+      renderAnalytics();
+    }
+
+    window.onload = initApp;
+  </script>
+</body>
+</html>
