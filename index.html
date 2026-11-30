@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0d1525" />
-  <title>NEXORA-Study.OS | نظام إدارة الراوندات الإكلينيكية</title>
+  <title>MedStudy OS | نظام إدارة الراوندات الإكلينيكية</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -100,7 +100,7 @@
             <path class="ecg-path" d="M2 18 H14 L19 8 L25 30 L32 4 L38 25 L43 18 H62" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </div>
-        <h1 class="text-2xl font-black tracking-tight">NEXORA-Study.OS</h1>
+        <h1 class="text-2xl font-black tracking-tight">MedStudy OS</h1>
         <p class="text-xs text-slate-400">نظام إدارة الراوندات الإكلينيكية والمذاكرة الذكية والمزامنة السحابية</p>
         <div id="firebase-mode-pill" class="inline-block text-[11px] font-bold px-3 py-1 rounded-full bg-slate-800 border border-slate-700 text-slate-300">
           جاري فحص الاتصال السحابي...
@@ -143,7 +143,8 @@
           </div>
           <button type="submit" class="w-full py-3 rounded-xl font-black text-sm bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition">
             دخول إلى المنصة 🩺
-                  </form>
+          </button>
+        </form>
 
         <!-- Register Form -->
         <form id="register-form" onsubmit="handleRegisterSubmit(event)" class="hidden space-y-3 text-xs">
@@ -165,7 +166,9 @@
           </div>
           <button type="submit" class="w-full py-3 rounded-xl font-black text-sm bg-cyan-600 hover:bg-cyan-500 text-white shadow-lg shadow-cyan-600/20 transition">
             إرسال طلب إنشاء الحساب ✨
-              </form>
+          </button>
+          <p class="text-[11px] text-slate-400 text-center">ملاحظة: أول حساب يتم إنشاؤه يحصل تلقائياً على صلاحية المدير العام (Super Admin).</p>
+        </form>
 
         <!-- Local Demo / Offline Mode Button -->
         <div class="pt-3 border-t border-slate-800 text-center space-y-2">
@@ -940,12 +943,12 @@
     // 1. إعدادات FIREBASE (استبدل القيم التالية بمفاتيح مشروعك من Firebase Console)
     // =========================================================================
     const FIREBASE_CONFIG = {
-      apiKey: "AIzaSyCKgxT051iAjs5e0GEYcEZqI-sADlKNYA4",
-      authDomain: "nexora-study-os.firebaseapp.com",
-      projectId: "nexora-study-os",
-      storageBucket: "nexora-study-os.firebasestorage.app",
-      messagingSenderId: "536958833326",
-      appId: "1:536958833326:web:9734a4ccb7d7556759533f"
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
     };
 
     const isFirebaseConfigured = FIREBASE_CONFIG.apiKey && !FIREBASE_CONFIG.apiKey.includes("YOUR_");
