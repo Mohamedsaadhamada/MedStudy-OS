@@ -3,1311 +3,2043 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Emergency Medicine Study Tracker | جدول مذاكرة راوند الطوارئ</title>
-  <!-- Tailwind CSS -->
+  <title>راوند الطوارئ | Emergency Medicine Study OS</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Chart.js for Daily & Weekly Analytics -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <!-- Google Fonts: Cairo & Inter & JetBrains Mono -->
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Cairo', 'Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            clinical: {
-              900: '#090d16',
-              800: '#111827',
-              700: '#1e293b',
-              accent: '#10b981', // Emerald
-              cyan: '#06b6d4',
-              amber: '#f59e0b',
-              rose: '#f43f5e'
-            }
+            sans: ['Cairo', 'Segoe UI', 'Tahoma', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
           }
         }
       }
-    }
+    };
   </script>
   <style>
-    body {
-      font-family: 'Cairo', 'Inter', sans-serif;
+    * { box-sizing: border-box; }
+    body { font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; }
+    .ltr { direction: ltr; unicode-bidi: isolate; }
+
+    /* ECG Line Animation */
+    @keyframes ecgPulse {
+      0% { stroke-dashoffset: 120; }
+      100% { stroke-dashoffset: 0; }
     }
-    .ltr-text {
-      direction: ltr;
-      unicode-bidi: isolate;
+    .ecg-path {
+      stroke-dasharray: 120;
+      animation: ecgPulse 2.4s linear infinite;
     }
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
+
+    /* Active Timer Glows */
+    @keyframes studyGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.35); }
+      50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
     }
-    /* Custom scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
+    @keyframes restGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.4); }
+      50% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
     }
-    ::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.2);
+    .row-active-study {
+      animation: studyGlow 2s infinite;
+      border-right: 4px solid #10b981 !important;
     }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(100, 116, 139, 0.5);
-      border-radius: 9999px;
+    .row-active-rest {
+      animation: restGlow 2s infinite;
+      border-right: 4px solid #f59e0b !important;
     }
-    @keyframes pulse-border {
-      0%, 100% { border-color: rgba(16, 185, 129, 0.9); box-shadow: 0 0 12px rgba(16, 185, 129, 0.25); }
-      50% { border-color: rgba(16, 185, 129, 0.3); box-shadow: 0 0 4px rgba(16, 185, 129, 0.05); }
+
+    /* Steam animation for warm coffee cup */
+    @keyframes steamRise {
+      0%, 100% { transform: translateY(0); opacity: 0.45; }
+      50% { transform: translateY(-2.5px); opacity: 1; }
     }
-    .active-study-row {
-      animation: pulse-border 2s infinite;
+    .steam-1 { animation: steamRise 1.8s ease-in-out infinite; }
+    .steam-2 { animation: steamRise 1.8s ease-in-out 0.6s infinite; }
+
+    /* Zen Mode */
+    body.zen-mode .zen-hide { display: none !important; }
+    body.zen-mode .zen-focus-banner { display: flex !important; }
+
+    /* Print / PDF Styling */
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff !important; color: #0f172a !important; }
+      .print-card { border: 1px solid #cbd5e1 !important; box-shadow: none !important; break-inside: avoid; }
     }
-    @keyframes pulse-rest {
-      0%, 100% { border-color: rgba(245, 158, 11, 0.9); box-shadow: 0 0 12px rgba(245, 158, 11, 0.25); }
-      50% { border-color: rgba(245, 158, 11, 0.3); box-shadow: 0 0 4px rgba(245, 158, 11, 0.05); }
-    }
-    .active-rest-row {
-      animation: pulse-rest 2s infinite;
-    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.15); }
+    ::-webkit-scrollbar-thumb { background: #475569; border-radius: 9999px; }
   </style>
 </head>
-<body class="bg-slate-100 text-slate-900 dark:bg-clinical-900 dark:text-slate-100 min-h-screen transition-colors duration-200">
+<body class="bg-slate-100 text-slate-900 dark:bg-[#080d18] dark:text-slate-100 min-h-screen transition-colors duration-200">
 
-  <!-- Toast Notification Container (Replaces alert) -->
-  <div id="toast-container" class="fixed bottom-4 left-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none"></div>
-
-  <!-- Top Navigation & GitHub Sync Bar -->
-  <header class="sticky top-0 z-30 bg-white/90 dark:bg-clinical-800/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <!-- Brand / Title -->
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-cyan-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20">
-          <!-- ECG / Emergency Pulse SVG Icon -->
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l3-9 4 18 3-9h4" />
-          </svg>
+  <!-- ==================== TOP HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-[#0d1525]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/90 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 py-3 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand Logo with Green Pulsing ECG -->
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-teal-600/20 border border-emerald-500/40 flex items-center justify-center shadow-lg shadow-emerald-500/10 relative overflow-hidden">
+            <svg class="w-9 h-9 text-emerald-500" viewBox="0 0 64 36" fill="none">
+              <path d="M2 18 H14 L19 8 L25 30 L32 4 L38 25 L43 18 H62" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity="0.25"/>
+              <path class="ecg-path" d="M2 18 H14 L19 8 L25 30 L32 4 L38 25 L43 18 H62" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-xl font-black tracking-tight text-slate-900 dark:text-white">
+                راوند الطوارئ
+              </h1>
+              <span class="text-[11px] font-mono font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 ltr">
+                ER STUDY OS
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400">نظام إدارة المذاكرة الإكلينيكية • نظري وعملي • مؤقت ذكي • مزامنة GitHub</p>
+          </div>
         </div>
-        <div>
-          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight flex items-center gap-2">
-            <span>راوند الطوارئ</span>
-            <span class="text-xs font-mono uppercase px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 ltr-text">ER Study OS</span>
-          </h1>
-          <p class="text-xs text-slate-500 dark:text-slate-400">نظام إدارة المذاكرة، المؤقت الذكي، وتحليل الأداء الطبي</p>
+
+        <!-- Action Buttons & Clean Theme Switch -->
+        <div class="flex items-center gap-2 flex-wrap no-print">
+          <!-- Clinical Pearls Bank -->
+          <button onclick="openPearlsModal()" class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 flex items-center gap-1.5 transition">
+            <span>💡</span>
+            <span>سجل التريكات</span>
+            <span id="pearls-count-badge" class="px-1.5 py-0.2 rounded-md bg-amber-500/20 font-mono text-[11px]">0</span>
+          </button>
+
+          <!-- OSCE Skills Bank -->
+          <button onclick="openOsceModal()" class="px-3 py-2 rounded-xl text-xs font-bold bg-teal-500/10 hover:bg-teal-500/20 text-teal-700 dark:text-teal-300 border border-teal-500/30 flex items-center gap-1.5 transition">
+            <span>🩺</span>
+            <span>مهارات OSCE</span>
+          </button>
+
+          <!-- Zen Focus Mode -->
+          <button onclick="toggleZenMode()" id="zen-toggle-btn" class="px-3 py-2 rounded-xl text-xs font-bold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 flex items-center gap-1.5 transition" title="إخفاء التشتيت والتركيز على الجلسة الحالية فقط">
+            <span>🎯</span>
+            <span id="zen-btn-label">وضع التركيز</span>
+          </button>
+
+          <!-- Print / PDF Report -->
+          <button onclick="window.print()" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 flex items-center gap-1.5 transition" title="طباعة أو حفظ كـ PDF">
+            <span>🖨️</span>
+            <span class="hidden md:inline">تقرير PDF</span>
+          </button>
+
+          <!-- GitHub Sync -->
+          <button onclick="openGithubModal()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white border border-slate-700 flex items-center gap-2 transition">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/></svg>
+            <span>مزامنة GitHub</span>
+            <span id="github-status-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500" title="حالة الربط السحابي"></span>
+          </button>
+
+          <!-- Clean Crisp Light/Dark Theme Switch (Inspired by Version 1) -->
+          <button onclick="toggleTheme()" id="theme-toggle-btn" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 flex items-center gap-1.5 transition" title="تبديل الوضع الليلي والنهاري">
+            <span id="theme-icon" class="text-base leading-none">☀️</span>
+            <span id="theme-label" class="hidden sm:inline">نهاري</span>
+          </button>
         </div>
       </div>
 
-      <!-- Action Controls -->
-      <div class="flex items-center gap-2 flex-wrap">
-        <!-- GitHub Sync Status Button -->
-        <button onclick="openGithubModal()" id="github-status-btn" class="flex items-center gap-2 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 text-white dark:bg-slate-700 hover:bg-slate-800 dark:hover:bg-slate-600 transition shadow-sm border border-slate-700">
-          <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-          <span id="github-btn-label">مزامنة GitHub</span>
-          <span id="github-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-        </button>
+      <!-- Daily Goal, Study Streak & Rotation Readiness Strip -->
+      <div class="zen-hide pt-2 border-t border-slate-200/80 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center gap-3 flex-wrap flex-1 min-w-[260px]">
+          <div class="flex items-center gap-1.5 font-bold text-slate-600 dark:text-slate-300">
+            <span>🎯 هدف اليوم:</span>
+            <select id="daily-goal-select" onchange="updateDailyGoal(this.value)" class="bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-0.5 font-mono font-bold text-emerald-600 dark:text-emerald-400 cursor-pointer">
+              <option value="2">2 ساعات</option>
+              <option value="3">3 ساعات</option>
+              <option value="4" selected>4 ساعات</option>
+              <option value="5">5 ساعات</option>
+              <option value="6">6 ساعات</option>
+              <option value="8">8 ساعات</option>
+            </select>
+          </div>
+          <div class="flex-1 max-w-xs flex items-center gap-2">
+            <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div id="daily-goal-bar" class="h-full bg-gradient-to-l from-emerald-500 to-teal-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+            <span id="daily-goal-pct" class="font-mono font-extrabold text-emerald-600 dark:text-emerald-400 ltr">0%</span>
+          </div>
+        </div>
 
-        <!-- Theme Toggle -->
-        <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-300 dark:hover:bg-slate-700 transition" title="تبديل المظهر">
-          <svg id="theme-icon-sun" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-          <svg id="theme-icon-moon" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
-        </button>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <!-- Study Streak -->
+          <div class="px-2.5 py-1 rounded-lg bg-orange-500/10 border border-orange-500/25 text-orange-600 dark:text-orange-400 font-extrabold flex items-center gap-1">
+            <span>🔥</span>
+            <span>سلسلة الالتزام:</span>
+            <span id="streak-days-count" class="font-mono">0</span>
+            <span>يوم</span>
+          </div>
+
+          <!-- Rotation Readiness Index -->
+          <div class="px-2.5 py-1 rounded-lg bg-cyan-500/10 border border-cyan-500/25 text-cyan-700 dark:text-cyan-300 font-extrabold flex items-center gap-1.5" title="محسوب من إتقان مهارات العملي + حل الأسئلة + المراجعة">
+            <span>🚑 جاهزية الراوند:</span>
+            <span id="rotation-readiness-pct" class="font-mono font-black text-emerald-600 dark:text-emerald-400 ltr">0%</span>
+          </div>
+        </div>
       </div>
     </div>
   </header>
 
+  <!-- ZEN MODE EXIT BANNER -->
+  <div class="zen-focus-banner hidden bg-indigo-600 text-white px-4 py-2 text-xs font-bold items-center justify-between">
+    <span>🎯 أنت الآن في وضع التركيز الكامل (Zen Mode) — اختصارات الكيبورد: [Space] تشغيل/إيقاف • [R] راحة</span>
+    <button onclick="toggleZenMode()" class="px-3 py-1 rounded-lg bg-white text-indigo-700 font-extrabold">إنهاء وضع التركيز</button>
+  </div>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
   <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
 
-    <!-- SECTION 1: TOP DAILY HEADER & SESSION METRICS -->
-    <section class="bg-white dark:bg-clinical-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
-      <!-- Date & Day Row -->
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-700/80">
+    <!-- YESTERDAY HANDOVER & SPACED REPETITION ALERTS -->
+    <div id="smart-alerts-area" class="zen-hide space-y-2.5 no-print"></div>
+
+    <!-- 1. DAY NAVIGATION & 4 COZY ICON SUMMARY CARDS -->
+    <section class="zen-hide bg-white dark:bg-[#0f172a] rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5 print-card">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <!-- Right Side: Explicit Navigation Buttons (السابق | اليوم | التالي) + Day Name (اليوم) -->
         <div class="flex items-center gap-3 flex-wrap">
-          <div class="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
-            <button onclick="changeDate(-1)" class="p-2 rounded-lg hover:bg-white dark:hover:bg-slate-800 transition text-slate-600 dark:text-slate-300" title="اليوم السابق">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+          <div class="flex items-center bg-slate-100 dark:bg-slate-800/90 rounded-xl p-1 border border-slate-200 dark:border-slate-700 no-print">
+            <button onclick="changeDay(-1)" class="px-3.5 py-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-xs font-extrabold transition flex items-center gap-1">
+              <span>◀</span>
+              <span>السابق</span>
             </button>
-            <input type="date" id="date-picker" onchange="selectDate(this.value)" class="bg-transparent text-sm font-bold px-2 py-1 focus:outline-none text-slate-800 dark:text-slate-100 ltr-text" />
-            <button onclick="changeDate(1)" class="p-2 rounded-lg hover:bg-white dark:hover:bg-slate-800 transition text-slate-600 dark:text-slate-300" title="اليوم التالي">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            <button onclick="goToToday()" class="px-3.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-400 text-xs font-black mx-1 transition">
+              اليوم
+            </button>
+            <button onclick="changeDay(1)" class="px-3.5 py-1.5 rounded-lg hover:bg-white dark:hover:bg-slate-700 text-xs font-extrabold transition flex items-center gap-1">
+              <span>التالي</span>
+              <span>▶</span>
             </button>
           </div>
+
           <div>
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full">نسخة اليوم</span>
-              <h2 id="display-day-name" class="text-xl font-extrabold text-slate-900 dark:text-white">الاثنين</h2>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h2 id="display-day-name" class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">الاثنين (اليوم)</h2>
+              <input type="date" id="date-picker" onchange="selectDate(this.value)" class="bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg px-2.5 py-1 text-xs font-mono font-bold ltr cursor-pointer no-print" />
             </div>
-            <p id="display-full-date" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">30 نوفمبر 2026</p>
+            <p id="display-full-date" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
           </div>
         </div>
 
-        <!-- Quick Actions -->
-        <div class="flex items-center gap-2 flex-wrap">
-          <button onclick="goToToday()" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-700/70 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
-            العودة لليوم
+        <!-- Left Side: Quick Add Buttons for Theoretical & Practical -->
+        <div class="flex items-center gap-2 flex-wrap no-print">
+          <button onclick="addNewRow('theoretical')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-cyan-600 hover:bg-cyan-500 text-white shadow-md shadow-cyan-600/20 flex items-center gap-1.5 transition">
+            <span>📘</span>
+            <span>+ إضافة محاضرة نظري</span>
           </button>
-          <button onclick="addNewRow()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/20 flex items-center gap-1.5 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-            <span>إضافة محاضرة / صف</span>
+          <button onclick="addNewRow('practical')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md shadow-emerald-600/20 flex items-center gap-1.5 transition">
+            <span>🩺</span>
+            <span>+ إضافة جلسة عملي</span>
           </button>
         </div>
       </div>
 
-      <!-- 4 Key Time & Session Cards: Starting at, Finishing at, Active Study Time, Rest Time -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-4">
-        <!-- Starting At -->
-        <div class="bg-slate-50 dark:bg-slate-900/80 rounded-xl p-3.5 border border-slate-200/80 dark:border-slate-700/70 flex items-center justify-between">
-          <div>
-            <span class="text-xs font-bold text-slate-500 dark:text-slate-400 block ltr-text">Starting at:</span>
-            <span class="text-[11px] text-slate-400">بداية يوم المذاكرة</span>
-            <input type="time" id="starting-at-input" onchange="updateDayMeta('startingAt', this.value)" class="mt-1 block font-mono text-lg font-bold bg-transparent text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500 rounded px-1 ltr-text" />
+      <!-- 4 Time Cards with Cozy Visual Icons -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-3 border-t border-slate-200 dark:border-slate-800">
+        <!-- Card 1: Starting at -->
+        <div class="bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-4 border border-slate-200/90 dark:border-slate-700/70 flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
+            <!-- Sunrise / Start Clock Icon -->
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/>
+            </svg>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-cyan-500/10 text-cyan-500 flex items-center justify-center">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-          </div>
-        </div>
-
-        <!-- Finishing At -->
-        <div class="bg-slate-50 dark:bg-slate-900/80 rounded-xl p-3.5 border border-slate-200/80 dark:border-slate-700/70 flex items-center justify-between">
-          <div>
-            <span class="text-xs font-bold text-slate-500 dark:text-slate-400 block ltr-text">Finishing at:</span>
-            <span class="text-[11px] text-slate-400">نهاية آخر جلسة</span>
-            <input type="time" id="finishing-at-input" onchange="updateDayMeta('finishingAt', this.value)" class="mt-1 block font-mono text-lg font-bold bg-transparent text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-emerald-500 rounded px-1 ltr-text" />
-          </div>
-          <div class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-extrabold text-slate-500 dark:text-slate-400 ltr text-right">Starting at :</div>
+            <input type="time" id="input-starting-at" onchange="updateDayTimeField('startingAt', this.value)" class="mt-0.5 bg-transparent font-mono text-lg sm:text-xl font-black text-cyan-600 dark:text-cyan-400 ltr focus:outline-none w-full" />
+            <div class="text-[11px] text-slate-400">بداية يوم المذاكرة</div>
           </div>
         </div>
 
-        <!-- Total Active Study Time (الوقت المستغرق) -->
-        <div class="bg-emerald-500/5 dark:bg-emerald-500/10 rounded-xl p-3.5 border border-emerald-500/30 flex items-center justify-between">
-          <div>
-            <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400 block">الوقت المستغرق (مذاكرة)</span>
-            <span class="text-[11px] text-emerald-600/70 dark:text-emerald-300/60 ltr-text">Active Study Duration</span>
-            <div id="total-study-time" class="mt-1 font-mono text-xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums ltr-text">00:00:00</div>
+        <!-- Card 2: Finishing at -->
+        <div class="bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-4 border border-slate-200/90 dark:border-slate-700/70 flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+            <!-- Check / Finish Flag Icon -->
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-500 flex items-center justify-center">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-extrabold text-slate-500 dark:text-slate-400 ltr text-right">Finishing at :</div>
+            <input type="time" id="input-finishing-at" onchange="updateDayTimeField('finishingAt', this.value)" class="mt-0.5 bg-transparent font-mono text-lg sm:text-xl font-black text-indigo-600 dark:text-indigo-400 ltr focus:outline-none w-full" />
+            <div class="text-[11px] text-slate-400">نهاية آخر جلسة</div>
           </div>
         </div>
 
-        <!-- Total Rest Time (وقت الراحة / Rest) -->
-        <div class="bg-amber-500/5 dark:bg-amber-500/10 rounded-xl p-3.5 border border-amber-500/30 flex items-center justify-between">
-          <div>
-            <span class="text-xs font-bold text-amber-700 dark:text-amber-400 block">وقت الراحة / Rest</span>
-            <span class="text-[11px] text-amber-600/70 dark:text-amber-300/60">إجمالي الاستراحات اليومية</span>
-            <div id="total-rest-time" class="mt-1 font-mono text-xl font-extrabold text-amber-600 dark:text-amber-400 tabular-nums ltr-text">00:00:00</div>
+        <!-- Card 3: Total Study Time -->
+        <div class="bg-emerald-500/10 rounded-2xl p-4 border border-emerald-500/30 flex items-center gap-3.5">
+          <div class="w-11 h-11 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <!-- Stopwatch / Focus Icon -->
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
           </div>
-          <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-500 flex items-center justify-center">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zm4-7v3m4-3v3m4-3v3"/></svg>
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-extrabold text-emerald-700 dark:text-emerald-300">الوقت المستغرق (مذاكرة)</div>
+            <div id="stat-day-study" class="mt-0.5 font-mono text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 ltr text-right">00:00:00</div>
+            <div class="text-[11px] text-emerald-600/70 dark:text-emerald-400/70">صافي التركيز الفعلي</div>
+          </div>
+        </div>
+
+        <!-- Card 4: Rest Time with Warm Steaming Coffee Cup Icon -->
+        <div id="rest-summary-card" class="bg-amber-500/10 rounded-2xl p-4 border border-amber-500/30 flex items-center gap-3.5 transition-all">
+          <div class="w-11 h-11 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+            <!-- Warm Steaming Coffee Cup SVG -->
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path class="steam-1" stroke-linecap="round" d="M8 3v2"/>
+              <path class="steam-2" stroke-linecap="round" d="M12 2v3"/>
+              <path class="steam-1" stroke-linecap="round" d="M16 3v2"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 9h13v5a5 5 0 01-5 5H9a5 5 0 01-5-5V9z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 10h2a2 2 0 012 2v1a2 2 0 01-2 2h-2"/>
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="text-xs font-extrabold text-amber-700 dark:text-amber-300">وقت الراحة / Rest</div>
+            <div id="stat-day-rest" class="mt-0.5 font-mono text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 ltr text-right">00:00:00</div>
+            <div id="rest-alert-hint" class="text-[11px] text-amber-600/80 dark:text-amber-400/80">استراحة محارب ☕</div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 2: INTERACTIVE STUDY TIMETABLE (4 COLUMNS) -->
-    <section class="bg-white dark:bg-clinical-800 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-      <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-3">
+    <!-- 2. MAIN STUDY TIMETABLE (THEORETICAL & PRACTICAL) -->
+    <section class="space-y-4 print-card">
+      <div class="zen-hide bg-white dark:bg-[#0f172a] rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 no-print">
         <div>
-          <h3 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
-            <span>جدول المذاكرة التفاعلي</span>
-            <span id="active-status-pill" class="hidden text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-semibold animate-pulse">جاري التسجيل...</span>
-          </h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">اختر نوع النشاط (محاضرة / مراجعة / أسئلة) لكل صف وشغّل المؤقت بدقة</p>
+          <h3 class="text-base sm:text-lg font-black">جدول المحاضرات والجلسات الإكلينيكية</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            عدّل أسماء المحاضرات والمواد بحرية • اختصارات سريعة: <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono text-[10px]">Space</kbd> تشغيل/إيقاف • <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono text-[10px]">R</kbd> راحة
+          </p>
         </div>
-        <div class="flex items-center gap-2">
-          <button onclick="openSubjectManagerModal()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition">
-            + إدارة المواد / الأقسام
+
+        <!-- Section Filter Pills -->
+        <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold">
+          <button onclick="setSectionFilter('all')" id="filter-btn-all" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white dark:bg-emerald-600 transition">
+            الكل مقسّم (<span id="badge-all-count">0</span>)
           </button>
-          <button onclick="clearSampleData()" id="clear-sample-btn" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 border border-rose-500/20 transition">
-            مسح البيانات التجريبية
+          <button onclick="setSectionFilter('theoretical')" id="filter-btn-theoretical" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700 transition">
+            📘 النظري فقط (<span id="badge-theo-count">0</span>)
+          </button>
+          <button onclick="setSectionFilter('practical')" id="filter-btn-practical" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700 transition">
+            🩺 العملي فقط (<span id="badge-prac-count">0</span>)
           </button>
         </div>
       </div>
 
-      <!-- Responsive Table Wrapper -->
-      <div class="overflow-x-auto">
-        <table class="w-full text-right border-collapse">
-          <thead>
-            <tr class="bg-slate-50 dark:bg-slate-900/90 text-slate-600 dark:text-slate-300 text-xs uppercase border-b border-slate-200 dark:border-slate-700">
-              <th class="py-3.5 px-3 text-center w-14 font-extrabold">#</th>
-              <th class="py-3.5 px-4 min-w-[200px] font-extrabold">اسم المادة / <span class="ltr-text font-mono">Subject</span></th>
-              <th class="py-3.5 px-4 min-w-[280px] font-extrabold">المحاضرة ونوع المذاكرة / <span class="ltr-text font-mono">Lecture</span></th>
-              <th class="py-3.5 px-4 min-w-[330px] font-extrabold">المؤقت التفاعلي والتقييم / <span class="ltr-text font-mono">Timer & Rating</span></th>
-            </tr>
-          </thead>
-          <tbody id="study-table-body" class="divide-y divide-slate-200 dark:divide-slate-700/70 text-sm">
-            <!-- Dynamic Rows Injected via JS -->
-          </tbody>
-        </table>
-      </div>
+      <!-- Emergency Medicine Subjects Datalist -->
+      <datalist id="er-subjects-list">
+        <option value="Trauma & ATLS"></option>
+        <option value="Cardiac ACLS"></option>
+        <option value="Shock & Resuscitation"></option>
+        <option value="Toxicology"></option>
+        <option value="Airway & Ventilation"></option>
+        <option value="Respiratory Emergencies"></option>
+        <option value="Neurology & Stroke"></option>
+        <option value="Pediatric Emergencies"></option>
+        <option value="ECG & Arrhythmias"></option>
+        <option value="ABG & Electrolytes"></option>
+        <option value="Environmental & Burns"></option>
+      </datalist>
 
-      <!-- Empty State -->
-      <div id="empty-table-state" class="hidden py-12 px-4 text-center">
-        <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mb-3">
-          <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
-        </div>
-        <h4 class="font-bold text-slate-700 dark:text-slate-200">لا توجد محاضرات مضافة لهذا اليوم</h4>
-        <p class="text-xs text-slate-500 mt-1 mb-4">ابدأ بإضافة أول محاضرة في راوند الطوارئ لتتبع وقتك وتقييم أدائك.</p>
-        <button onclick="addNewRow()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500 transition">
-          + إضافة محاضرة الآن
-        </button>
-      </div>
+      <!-- Tables Container -->
+      <div id="tables-container" class="space-y-6"></div>
     </section>
 
-    <!-- SECTION 3: COMPREHENSIVE ANALYTICS & STATISTICS DASHBOARD -->
-    <section class="space-y-4">
+    <!-- 3. END-OF-DAY HANDOVER NOTE -->
+    <section class="zen-hide bg-white dark:bg-[#0f172a] rounded-2xl p-4 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 no-print">
+      <div class="flex items-center gap-2 shrink-0 text-xs sm:text-sm font-black text-indigo-600 dark:text-indigo-400">
+        <span>📝 خطة الغد (Handover Note):</span>
+      </div>
+      <input type="text" id="handover-input" oninput="updateDayTimeField('handoverNote', this.value)"
+        placeholder="اكتب هنا سطراً عما ستبدأ به غداً في راوند الطوارئ ليظهر لك كرسالة ترحيب في بداية اليوم التالي..."
+        class="flex-1 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 px-3.5 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+    </section>
+
+    <!-- 4. COMPREHENSIVE ANALYTICS & STATISTICS DASHBOARD -->
+    <section class="zen-hide space-y-4 pt-2 print-card">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h3 class="text-lg font-extrabold flex items-center gap-2">
-          <span class="w-2.5 h-6 rounded-full bg-emerald-500 inline-block"></span>
-          <span>لوحة الإحصائيات وتحليل الأداء (محاضرات • مواد • أسبوعي)</span>
-        </h3>
-        <!-- Analytics Tab Switcher -->
-        <div class="flex bg-white dark:bg-clinical-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold">
-          <button onclick="switchAnalyticsTab('all')" id="tab-all" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white transition">عرض شامل</button>
-          <button onclick="switchAnalyticsTab('lectures')" id="tab-lectures" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">إحصائيات المحاضرات</button>
-          <button onclick="switchAnalyticsTab('subjects')" id="tab-subjects" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition">إحصائيات المواد</button>
+        <div>
+          <h3 class="text-lg sm:text-xl font-black">📊 لوحة الإحصائيات وتحليل الأداء (محاضرات • مواد • يوم • أسبوع)</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">مقارنة التوزيع المثالي للمذاكرة، ساعات الأسبوع، وتفاصيل كل مادة ومحاضرة</p>
+        </div>
+        <div class="flex items-center gap-1.5 bg-white dark:bg-[#0f172a] p-1 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold no-print">
+          <button onclick="setStatsScope('today')" id="stats-scope-today" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white transition">اليوم الحالي</button>
+          <button onclick="setStatsScope('week')" id="stats-scope-week" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 transition">الأسبوع (7 أيام)</button>
+          <button onclick="setStatsScope('all')" id="stats-scope-all" class="px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 transition">كل الأيام</button>
         </div>
       </div>
 
-      <!-- Grid: Weekly Chart + Phase Breakdown (Lecture vs Revision vs Questions) -->
-      <div id="analytics-charts-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <!-- Weekly Study vs Rest Chart (2 cols) -->
-        <div class="lg:col-span-2 bg-white dark:bg-clinical-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <div class="flex items-center justify-between mb-4">
+      <!-- Top 3 Visual Analytics Cards -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Card 1: Ideal Study Balance (50% Lecture / 30% MCQs / 20% Revision) -->
+        <div class="bg-white dark:bg-[#0f172a] rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="font-extrabold text-sm">⚖️ التوزيع المثالي (محاضرة / أسئلة / مراجعة)</h4>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 ltr">50 / 30 / 20</span>
+          </div>
+          <div id="stats-phase-split" class="space-y-2.5"></div>
+          <div id="ideal-balance-tip" class="text-[11px] p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700/70"></div>
+        </div>
+
+        <!-- Card 2: Theoretical vs Practical Comparison -->
+        <div class="bg-white dark:bg-[#0f172a] rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3 flex flex-col justify-between">
+          <div>
+            <h4 class="font-extrabold text-sm">📘 النظري vs 🩺 العملي والإكلينيكي</h4>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">توازن ساعات الدراسة النظرية والتطبيق العملي</p>
+          </div>
+          <div id="stats-section-split" class="space-y-3 my-auto"></div>
+        </div>
+
+        <!-- Card 3: Weekly Study vs Rest Bar Chart -->
+        <div class="bg-white dark:bg-[#0f172a] rounded-2xl p-5 border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
             <div>
-              <h4 class="font-bold text-sm sm:text-base">الإحصائية الأسبوعية (ساعات المذاكرة مقابل الراحة)</h4>
-              <p class="text-xs text-slate-500 dark:text-slate-400">آخر 7 أيام شاملة اليوم المحدد</p>
+              <h4 class="font-extrabold text-sm">📅 إحصائية الأسبوع (مذاكرة vs راحة)</h4>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">آخر 7 أيام (اضغط على أي يوم للانتقال إليه)</p>
             </div>
-            <div id="weekly-total-badge" class="text-xs font-mono font-bold px-3 py-1 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 ltr-text">
-              Week: 0.0h
-            </div>
+            <span id="weekly-total-badge" class="text-xs font-mono font-black px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-500 ltr">0.0h</span>
           </div>
-          <div class="h-64 w-full">
-            <canvas id="weeklyChart"></canvas>
-          </div>
-        </div>
-
-        <!-- Study Mode Distribution (Lecture vs Revision vs MCQs) -->
-        <div class="bg-white dark:bg-clinical-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between">
-          <div>
-            <h4 class="font-bold text-sm sm:text-base">توزيع المذاكرة (محاضرة / مراجعة / أسئلة)</h4>
-            <p class="text-xs text-slate-500 dark:text-slate-400">إجمالي الوقت التراكمي لكل مرحلة</p>
-          </div>
-          <div class="h-48 w-full my-2 flex items-center justify-center">
-            <canvas id="phaseChart"></canvas>
-          </div>
-          <div id="phase-summary-list" class="grid grid-cols-3 gap-2 text-center text-xs pt-2 border-t border-slate-200 dark:border-slate-700">
-            <!-- Injected via JS -->
-          </div>
+          <div id="weekly-bars-chart" class="h-40 flex items-end justify-between gap-2 pt-4"></div>
         </div>
       </div>
 
-      <!-- Per-Subject Statistics Cards (إحصائية لكل مادة) -->
-      <div id="analytics-subjects-block" class="bg-white dark:bg-clinical-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
-        <div class="flex items-center justify-between mb-4">
-          <div>
-            <h4 class="font-bold text-base">إحصائيات المواد / الأقسام (<span class="ltr-text">Emergency Medicine Modules</span>)</h4>
-            <p class="text-xs text-slate-500 dark:text-slate-400">إجمالي الساعات، عدد المحاضرات، ومتوسط التقييم لكل قسم في الطوارئ</p>
-          </div>
-        </div>
-        <div id="subject-stats-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <!-- Subject cards injected via JS -->
-        </div>
-      </div>
-
-      <!-- Per-Lecture Detailed Statistics Table (إحصائية لكل محاضرة) -->
-      <div id="analytics-lectures-block" class="bg-white dark:bg-clinical-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div>
-            <h4 class="font-bold text-base">سجل وإحصائيات المحاضرات التفصيلية</h4>
-            <p class="text-xs text-slate-500 dark:text-slate-400">تحليل الوقت المقضي في (الشرح + المراجعة + حل الأسئلة) وتقييم الاستيعاب لكل محاضرة</p>
-          </div>
-          <select id="lecture-stats-filter" onchange="renderLectureStatsTable()" class="text-xs font-bold bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none">
-            <option value="today">محاضرات اليوم المحدد</option>
-            <option value="all">كل المحاضرات المسجلة</option>
-          </select>
-        </div>
+      <!-- Subject-wise Statistics -->
+      <div class="bg-white dark:bg-[#0f172a] rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+        <h4 class="font-extrabold text-base">📚 إحصائيات المواد (Subject Statistics)</h4>
         <div class="overflow-x-auto">
           <table class="w-full text-right text-xs sm:text-sm border-collapse">
             <thead>
-              <tr class="bg-slate-50 dark:bg-slate-900/80 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
-                <th class="py-2.5 px-3">المادة</th>
-                <th class="py-2.5 px-3">اسم المحاضرة</th>
-                <th class="py-2.5 px-3">وقت المحاضرة</th>
-                <th class="py-2.5 px-3">وقت المراجعة</th>
-                <th class="py-2.5 px-3">وقت الأسئلة</th>
+              <tr class="bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                <th class="py-2.5 px-3">اسم المادة</th>
+                <th class="py-2.5 px-3">الجلسات</th>
+                <th class="py-2.5 px-3">محاضرات</th>
+                <th class="py-2.5 px-3">مراجعة</th>
+                <th class="py-2.5 px-3">أسئلة MCQs</th>
                 <th class="py-2.5 px-3">الإجمالي</th>
-                <th class="py-2.5 px-3">التقييم والملاحظات</th>
+                <th class="py-2.5 px-3">متوسط التقييم</th>
               </tr>
             </thead>
-            <tbody id="lecture-stats-body" class="divide-y divide-slate-200 dark:divide-slate-700/60">
-              <!-- Injected via JS -->
-            </tbody>
+            <tbody id="subject-stats-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Lecture-wise Detailed Statistics -->
+      <div class="bg-white dark:bg-[#0f172a] rounded-2xl p-5 border border-slate-200 dark:border-slate-800 space-y-3">
+        <h4 class="font-extrabold text-base">🩺 إحصائية كل محاضرة بالتفصيل (Lecture Breakdown)</h4>
+        <div class="overflow-x-auto">
+          <table class="w-full text-right text-xs sm:text-sm border-collapse">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                <th class="py-2.5 px-3">التاريخ</th>
+                <th class="py-2.5 px-3">القسم</th>
+                <th class="py-2.5 px-3">المادة</th>
+                <th class="py-2.5 px-3">اسم المحاضرة</th>
+                <th class="py-2.5 px-3">محاضرة</th>
+                <th class="py-2.5 px-3">مراجعة</th>
+                <th class="py-2.5 px-3">أسئلة</th>
+                <th class="py-2.5 px-3">الإجمالي</th>
+                <th class="py-2.5 px-3">التقييم والمراجعة القادمة</th>
+                <th class="py-2.5 px-3">Clinical Pearl</th>
+              </tr>
+            </thead>
+            <tbody id="lecture-stats-tbody" class="divide-y divide-slate-200 dark:divide-slate-800"></tbody>
           </table>
         </div>
       </div>
     </section>
-
   </main>
 
-  <!-- MODAL 1: SESSION & LECTURE RATING MODAL (تقييم الجلسة والمحاضرة) -->
-  <div id="rating-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-clinical-800 rounded-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-700 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
-        <h3 class="text-lg font-extrabold">تقييم الجلسة والمحاضرة</h3>
-        <button onclick="closeRatingModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1">✕</button>
+  <!-- ==================== MODAL 1: RATING & SPACED REPETITION ==================== -->
+  <div id="rating-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div>
+          <h3 class="font-black text-base">⭐ تقييم الجلسة والمحاضرة</h3>
+          <p id="rating-modal-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+        </div>
+        <button onclick="closeRatingModal()" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-500 hover:text-white font-bold transition">✕</button>
       </div>
-      
-      <div id="rating-modal-subtitle" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 p-2.5 rounded-xl"></div>
 
-      <!-- Star Rating for Comprehension / Focus -->
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-2">مستوى التركيز والاستيعاب (من 5)</label>
-        <div class="flex items-center justify-center gap-2 bg-slate-100 dark:bg-slate-900 p-3 rounded-xl" id="star-selector">
-          <button type="button" onclick="setRatingStars(1)" class="star-btn text-2xl transition transform hover:scale-110" data-val="1">★</button>
-          <button type="button" onclick="setRatingStars(2)" class="star-btn text-2xl transition transform hover:scale-110" data-val="2">★</button>
-          <button type="button" onclick="setRatingStars(3)" class="star-btn text-2xl transition transform hover:scale-110" data-val="3">★</button>
-          <button type="button" onclick="setRatingStars(4)" class="star-btn text-2xl transition transform hover:scale-110" data-val="4">★</button>
-          <button type="button" onclick="setRatingStars(5)" class="star-btn text-2xl transition transform hover:scale-110" data-val="5">★</button>
+      <!-- Stars -->
+      <div class="space-y-1">
+        <label class="text-xs font-bold block">درجة التركيز والاستيعاب (1 إلى 5 نجوم):</label>
+        <div id="star-selector" class="flex items-center gap-2 text-3xl cursor-pointer select-none">
+          <button type="button" onclick="setModalStars(1)" class="star-btn text-slate-400 hover:scale-110 transition">★</button>
+          <button type="button" onclick="setModalStars(2)" class="star-btn text-slate-400 hover:scale-110 transition">★</button>
+          <button type="button" onclick="setModalStars(3)" class="star-btn text-slate-400 hover:scale-110 transition">★</button>
+          <button type="button" onclick="setModalStars(4)" class="star-btn text-slate-400 hover:scale-110 transition">★</button>
+          <button type="button" onclick="setModalStars(5)" class="star-btn text-slate-400 hover:scale-110 transition">★</button>
         </div>
       </div>
 
-      <!-- Status Tag -->
-      <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">حالة إنجاز المحاضرة</label>
-        <select id="rating-status-select" class="w-full rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-2.5 text-sm font-semibold focus:outline-none">
-          <option value="completed">مكتملة 100% (جاهزة للامتحان)</option>
-          <option value="needs_revision">تحتاج مراجعة إضافية</option>
-          <option value="needs_mcqs">تحتاج حل أسئلة / Cases</option>
-          <option value="in_progress">قيد الدراسة</option>
-        </select>
+      <!-- Status & Spaced Repetition Interval -->
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-xs font-bold block mb-1">حالة الإنجاز:</label>
+          <select id="rating-status" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-bold">
+            <option value="not_started">لم يبدأ</option>
+            <option value="in_progress">جاري المذاكرة</option>
+            <option value="completed">مكتمل 100% ✓</option>
+            <option value="needs_revision">يحتاج مراجعة 🔄</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-bold block mb-1">جدولة المراجعة المتباعدة:</label>
+          <select id="rating-sr-days" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs font-bold">
+            <option value="0">بدون تذكير</option>
+            <option value="3">بعد 3 أيام (تثبيت)</option>
+            <option value="7">بعد 7 أيام (أسبوع)</option>
+            <option value="14">بعد 14 يوم (قبل الامتحان)</option>
+          </select>
+        </div>
       </div>
 
-      <!-- Clinical Pearl / Session Note -->
+      <!-- Clinical Pearl -->
       <div>
-        <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">ملاحظة سريعة / أهم نقطة إكلينيكية (<span class="ltr-text">Clinical Pearl</span>)</label>
-        <textarea id="rating-note-input" rows="3" placeholder="مثال: جرعة الأدرينالين في Anaphylaxis هي 0.5mg IM في الفخذ..." class="w-full rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+        <label class="text-xs font-bold block mb-1">💡 Clinical Pearl / أهم تريكة طوارئ (تُحفظ تلقائياً في سجل التريكات):</label>
+        <textarea id="rating-note" rows="3" placeholder="اكتب أهم نقطة إكلينيكية، جرعة دواء طوارئ، أو خطوة في البروتوكول..." class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 p-3 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
       </div>
 
       <div class="flex items-center justify-end gap-2 pt-2">
-        <button onclick="closeRatingModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 transition">إلغاء</button>
-        <button onclick="saveSessionRating()" class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition">حفظ التقييم في الإحصائيات</button>
+        <button onclick="closeRatingModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800">إلغاء</button>
+        <button onclick="saveRatingModal()" class="px-5 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white">حفظ التقييم والجدولة</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL 2: GITHUB SYNC & BACKUP MODAL -->
-  <div id="github-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-clinical-800 rounded-2xl max-w-lg w-full p-6 border border-slate-200 dark:border-slate-700 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
-        <div class="flex items-center gap-2">
-          <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-          <h3 class="text-lg font-extrabold">الربط والمزامنة السحابية مع GitHub</h3>
-        </div>
-        <button onclick="closeGithubModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1">✕</button>
-      </div>
-
-      <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-        يمكنك ربط التطبيق بحسابك على <strong>GitHub</strong> لحفظ نسخة احتياطية من جدولك وإحصائياتك عبر <strong>GitHub Gist API</strong> والوصول إليها من أي جهاز (موبايل أو لابتوب)، كما يمكنك استضافة هذا الملف مجاناً على <strong>GitHub Pages</strong>.
-      </p>
-
-      <div class="space-y-3 bg-slate-50 dark:bg-slate-900/80 p-4 rounded-xl border border-slate-200 dark:border-slate-700">
+  <!-- ==================== MODAL 2: CLINICAL PEARLS BANK ==================== -->
+  <div id="pearls-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-2xl w-full p-5 space-y-4 shadow-2xl max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
         <div>
-          <label class="block text-xs font-bold mb-1 ltr-text">GitHub Personal Access Token (PAT - gist scope)</label>
-          <input type="password" id="gh-token-input" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" class="w-full rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 p-2.5 text-xs font-mono ltr-text focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <h3 class="font-black text-base">💡 سجل التريكات الإكلينيكية (Emergency Clinical Pearls Bank)</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">ملخص كل النقاط الذهبية التي سجلتها أثناء مذاكرة المحاضرات والعملي</p>
+        </div>
+        <button onclick="closePearlsModal()" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-500 hover:text-white font-bold transition">✕</button>
+      </div>
+
+      <input type="text" id="pearls-search-input" oninput="renderPearlsList()" placeholder="ابحث داخل التريكات أو باسم المادة (مثل: ATLS, STEMI, ECG)..." class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
+
+      <div id="pearls-list-container" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: OSCE & PRACTICAL SKILLS CHECKLIST ==================== -->
+  <div id="osce-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-2xl w-full p-5 space-y-4 shadow-2xl max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div>
+          <h3 class="font-black text-base">🩺 بنك مهارات وإجراءات العملي (Emergency OSCE Skills)</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">علّم على المهارات التي أتقنتها أو أضف أي مهارة مباشرة إلى جدول العملي اليوم</p>
+        </div>
+        <button onclick="closeOsceModal()" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-500 hover:text-white font-bold transition">✕</button>
+      </div>
+
+      <!-- Add custom skill -->
+      <div class="flex items-center gap-2">
+        <input type="text" id="new-osce-skill-input" placeholder="أضف مهارة عملي جديدة (مثال: Chest Tube Insertion)..." class="flex-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-500" />
+        <button onclick="addCustomOsceSkill()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-teal-600 hover:bg-teal-500 text-white">+ إضافة</button>
+      </div>
+
+      <div id="osce-skills-list" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: GITHUB SYNC & AUTO-BACKUP ==================== -->
+  <div id="github-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-3">
+        <div>
+          <h3 class="font-black text-base">🐙 المزامنة السحابية مع GitHub Gist</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">احفظ جدولك وإحصائياتك تلقائياً على حسابك في GitHub لفتحها من الموبايل أو اللابتوب</p>
+        </div>
+        <button onclick="closeGithubModal()" class="w-8 h-8 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-500 hover:text-white font-bold transition">✕</button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="font-bold block mb-1">GitHub Personal Access Token (صلاحية gist):</label>
+          <input type="password" id="gh-token" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 font-mono ltr" />
         </div>
         <div>
-          <label class="block text-xs font-bold mb-1 ltr-text">GitHub Gist ID (اتركه فارغاً لإنشاء Gist جديد تلقائياً)</label>
-          <input type="text" id="gh-gist-input" placeholder="مثال: a1b2c3d4e5f6g7h8i9j0" class="w-full rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 p-2.5 text-xs font-mono ltr-text focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <label class="font-bold block mb-1">Gist ID (اتركه فارغاً لإنشاء ملف سحابي جديد تلقائياً عند أول رفع):</label>
+          <input type="text" id="gh-gist-id" placeholder="مثال: a1b2c3d4e5f6..." class="w-full rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-3 py-2 font-mono ltr" />
         </div>
-        <div class="flex flex-wrap items-center gap-2 pt-1">
-          <button onclick="saveGithubConfig()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 dark:bg-slate-700 text-white hover:bg-slate-700 transition">
-            حفظ الإعدادات
-          </button>
-          <button onclick="syncToGithubGist()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-1.5">
-            <span>↑ رفع البيانات إلى GitHub</span>
-          </button>
-          <button onclick="pullFromGithubGist()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-600 hover:bg-cyan-500 text-white transition flex items-center gap-1.5">
-            <span>↓ استرجاع من GitHub</span>
-          </button>
-        </div>
-        <div id="gh-sync-log" class="text-[11px] font-mono text-slate-500 dark:text-slate-400 pt-1"></div>
-      </div>
 
-      <!-- Offline JSON Export / Import -->
-      <div class="border-t border-slate-200 dark:border-slate-700 pt-3">
-        <span class="block text-xs font-bold mb-2">نسخ احتياطي يدوي (ملف JSON لرفعه على Repo مباشرة)</span>
-        <div class="flex items-center gap-2">
-          <button onclick="exportDataJSON()" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 transition">
-            تحميل ملف JSON
+        <!-- Auto Sync Toggle -->
+        <label class="flex items-center justify-between p-3 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 cursor-pointer">
+          <div>
+            <div class="font-extrabold">⚡ تفعيل المزامنة التلقائية الصامتة (Auto-Sync)</div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">يرفع التحديثات تلقائياً إلى GitHub عند إيقاف المؤقت أو حفظ تقييم</div>
+          </div>
+          <input type="checkbox" id="gh-auto-sync" onchange="saveGithubConfig()" class="w-4 h-4 accent-emerald-500" />
+        </label>
+
+        <div id="gh-last-sync-label" class="text-[11px] text-emerald-500 font-bold"></div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="pushToGithubGist(false)" class="py-2.5 px-3 rounded-xl font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+            ☁️ رفع وحفظ الآن
           </button>
-          <label class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 transition cursor-pointer">
-            استيراد ملف JSON
-            <input type="file" accept=".json" onchange="importDataJSON(event)" class="hidden" />
-          </label>
+          <button onclick="pullFromGithubGist()" class="py-2.5 px-3 rounded-xl font-extrabold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+            ⬇️ استرجاع من GitHub
+          </button>
+        </div>
+
+        <div class="border-t border-slate-200 dark:border-slate-800 pt-3 mt-3">
+          <p class="font-bold mb-2 text-slate-500 dark:text-slate-400">أو نسخ احتياطي يدوي بصيغة JSON (يعمل بدون إنترنت):</p>
+          <div class="flex items-center gap-2">
+            <button onclick="exportJsonBackup()" class="flex-1 py-2 px-3 rounded-xl font-bold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 transition">
+              📥 تحميل نسخة JSON
+            </button>
+            <label class="flex-1 py-2 px-3 rounded-xl font-bold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-center cursor-pointer transition">
+              📤 استيراد نسخة JSON
+              <input type="file" accept=".json" onchange="importJsonBackup(event)" class="hidden" />
+            </label>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL 3: SUBJECT MANAGER MODAL -->
-  <div id="subject-modal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white dark:bg-clinical-800 rounded-2xl max-w-md w-full p-6 border border-slate-200 dark:border-slate-700 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-3">
-        <h3 class="text-lg font-extrabold">إدارة مواد وأقسام راوند الطوارئ</h3>
-        <button onclick="closeSubjectManagerModal()" class="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1">✕</button>
-      </div>
-      <div class="flex gap-2">
-        <input type="text" id="new-subject-input" placeholder="أضف مادة جديدة (مثال: Toxicology)" class="flex-1 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:outline-none" />
-        <button onclick="addCustomSubject()" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-500">إضافة</button>
-      </div>
-      <div id="subjects-list-container" class="max-h-60 overflow-y-auto space-y-1.5 divide-y divide-slate-100 dark:divide-slate-700/50">
-        <!-- Injected via JS -->
+  <!-- ==================== MODAL 5: CONFIRMATION DIALOG ==================== -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <h3 id="confirm-title" class="font-black text-base">تأكيد الإجراء</h3>
+      <p id="confirm-message" class="text-xs text-slate-600 dark:text-slate-300"></p>
+      <div class="flex items-center justify-end gap-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-200 dark:bg-slate-800">إلغاء</button>
+        <button id="confirm-yes-btn" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white">تأكيد</button>
       </div>
     </div>
   </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-box" class="fixed bottom-5 left-5 z-50 hidden px-4 py-3 rounded-xl text-xs font-bold text-white shadow-xl transition-all no-print"></div>
 
   <script>
-    // ==========================================
-    // 1. STATE & EMERGENCY MEDICINE DEFAULT DATA
-    // ==========================================
-    const DEFAULT_SUBJECTS = [
-      "Trauma & ATLS",
-      "Cardiac Emergencies (ACLS)",
-      "Shock & Resuscitation",
-      "Respiratory Emergencies",
-      "Toxicology & Overdose",
-      "Neurological Emergencies",
-      "Endocrine & Metabolic (DKA)",
-      "Pediatric & OB/GYN Emergencies"
+    // =========================================================
+    // 1. STATE, CONSTANTS & STORAGE
+    // =========================================================
+    const STORAGE_KEY = 'er_study_os_v3';
+    const GH_CONFIG_KEY = 'er_github_sync_config_v3';
+
+    function getLocalTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offset).toISOString().split('T')[0];
+    }
+
+    function addDaysToISO(isoDate, days) {
+      const d = new Date(isoDate + 'T00:00:00');
+      d.setDate(d.getDate() + days);
+      const offset = d.getTimezoneOffset() * 60000;
+      return new Date(d.getTime() - offset).toISOString().split('T')[0];
+    }
+
+    function getCurrentHHMM() {
+      const now = new Date();
+      return String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    }
+
+    let currentDate = getLocalTodayISO();
+    let sectionFilter = 'all'; // 'all' | 'theoretical' | 'practical'
+    let statsScope = 'today'; // 'today' | 'week' | 'all'
+    let ratingTargetRowId = null;
+    let tempModalStars = 0;
+    let pendingConfirmCallback = null;
+    let lastFocusedRowId = null;
+    let restAlert15Fired = false;
+
+    // Active timer state
+    let activeTimer = { date: null, rowId: null, mode: null }; // mode: 'study' | 'rest'
+    let timerInterval = null;
+
+    let appState = {
+      settings: { dailyGoalHours: 4, theme: 'dark' },
+      osceSkills: [],
+      days: {}
+    };
+
+    const DEFAULT_OSCE_SKILLS = [
+      { id: 'osce_1', name: 'CPR & Adult ACLS Defibrillation', category: 'Cardiac ACLS', mastered: true },
+      { id: 'osce_2', name: 'Airway Management & Endotracheal Intubation', category: 'Airway & Ventilation', mastered: true },
+      { id: 'osce_3', name: 'ABG & Acid-Base Rapid Interpretation', category: 'ABG & Electrolytes', mastered: false },
+      { id: 'osce_4', name: '12-Lead ECG Emergency Reading (STEMI / Arrhythmias)', category: 'ECG & Arrhythmias', mastered: false },
+      { id: 'osce_5', name: 'E-FAST Trauma Ultrasound Protocol', category: 'Trauma & ATLS', mastered: false },
+      { id: 'osce_6', name: 'Central Venous Line & Intraosseous (IO) Access', category: 'Shock & Resuscitation', mastered: false },
+      { id: 'osce_7', name: 'Wound Exploration, Local Anesthesia & Suturing', category: 'Trauma & ATLS', mastered: false },
+      { id: 'osce_8', name: 'Cervical Spine Immobilization & Log-Roll', category: 'Trauma & ATLS', mastered: true }
     ];
 
-    const STORAGE_KEY = "er_study_tracker_v1";
-    const GH_CONFIG_KEY = "er_study_gh_config_v1";
-
-    function getTodayISO() {
-      const now = new Date();
-      const offset = now.getTimezoneOffset();
-      const local = new Date(now.getTime() - offset * 60 * 1000);
-      return local.toISOString().split('T')[0];
-    }
-
-    let currentDate = getTodayISO();
-    let appState = {
-      subjects: [...DEFAULT_SUBJECTS],
-      days: {} // keyed by YYYY-MM-DD
-    };
-
-    // Active Timer Runtime State
-    let activeTimer = {
-      date: null,
-      rowId: null,
-      mode: null // 'study' | 'rest'
-    };
-    let timerInterval = null;
-    let currentRatingRowId = null;
-    let selectedStarValue = 5;
-
-    // Chart instances
-    let weeklyChartInstance = null;
-    let phaseChartInstance = null;
-
-    // ==========================================
-    // 2. INITIALIZATION & STORAGE
-    // ==========================================
-    function initApp() {
-      loadState();
-      ensureDayExists(currentDate);
-      document.getElementById('date-picker').value = currentDate;
-      updateGithubBadge();
-      renderAll();
-      startGlobalTick();
-    }
-
     function loadState() {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          if (parsed && parsed.days) {
-            appState = parsed;
-            if (!appState.subjects || !appState.subjects.length) {
-              appState.subjects = [...DEFAULT_SUBJECTS];
-            }
-            return;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            appState = {
+              settings: parsed.settings || { dailyGoalHours: 4, theme: 'dark' },
+              osceSkills: Array.isArray(parsed.osceSkills) && parsed.osceSkills.length ? parsed.osceSkills : [...DEFAULT_OSCE_SKILLS],
+              days: parsed.days || {}
+            };
           }
-        } catch (e) {
-          console.error("Failed to parse state:", e);
         }
+      } catch (e) {
+        console.error('Load state error:', e);
       }
-      // Seed realistic Emergency Medicine data on first visit
-      seedEmergencyMedicineSample();
+
+      if (!appState.osceSkills.length) {
+        appState.osceSkills = [...DEFAULT_OSCE_SKILLS];
+      }
+
+      if (Object.keys(appState.days).length === 0) {
+        seedInitialData();
+      }
+      ensureDayExists(currentDate);
+      applySavedTheme();
     }
 
-    function seedEmergencyMedicineSample() {
-      const today = getTodayISO();
-      appState.days[today] = {
-        startingAt: "09:00",
-        finishingAt: "13:30",
-        totalRestSeconds: 1500, // 25 mins rest
-        isSample: true,
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('Save state error:', e);
+      }
+    }
+
+    function ensureDayExists(dateStr) {
+      if (!appState.days[dateStr]) {
+        appState.days[dateStr] = {
+          startingAt: '',
+          finishingAt: '',
+          restSeconds: 0,
+          handoverNote: '',
+          rows: []
+        };
+      }
+      const day = appState.days[dateStr];
+      if (!Array.isArray(day.rows)) day.rows = [];
+      if (typeof day.restSeconds !== 'number') day.restSeconds = 0;
+      if (typeof day.handoverNote !== 'string') day.handoverNote = '';
+    }
+
+    function seedInitialData() {
+      const today = getLocalTodayISO();
+      const yesterday = addDaysToISO(today, -1);
+
+      appState.days[yesterday] = {
+        startingAt: '10:00',
+        finishingAt: '14:30',
+        restSeconds: 900,
+        handoverNote: 'مراجعة بروتوكول ATLS Primary Survey وحل 20 سؤال على حالات STEMI & Shock.',
         rows: [
           {
-            id: "row_" + Date.now() + "_1",
-            subject: "Trauma & ATLS",
-            lecture: "Primary Survey (ABCDE) & Airway Management",
-            activePhase: "lecture", // 'lecture' | 'revision' | 'questions'
-            times: { lecture: 3600, revision: 1200, questions: 900 },
-            restSeconds: 600,
+            id: 'r_prev_1',
+            section: 'theoretical',
+            subject: 'Shock & Resuscitation',
+            lecture: 'Types of Shock & Fluid Resuscitation Protocols',
+            activePhase: 'lecture',
+            times: { lecture: 3600, revision: 900, questions: 1200 },
+            sprintTargetSec: 0,
+            sprintElapsedSec: 0,
             rating: 5,
-            status: "completed",
-            note: "تأمين مجرى الهواء مع تثبيت الفقرات العنقية C-Spine protection أولوية قصوى."
+            status: 'completed',
+            nextReviewDate: today, // Due today for spaced repetition demo!
+            note: 'الجرعة الأولى من السوائل في Septic Shock هي 30 mL/kg Crystalloids خلال أول 3 ساعات.'
+          }
+        ]
+      };
+
+      appState.days[today] = {
+        startingAt: '09:00',
+        finishingAt: '13:30',
+        restSeconds: 1200,
+        handoverNote: '',
+        rows: [
+          {
+            id: 'r_' + Date.now() + '_1',
+            section: 'theoretical',
+            subject: 'Trauma & ATLS',
+            lecture: 'Primary & Secondary Survey (ABCDE Protocol)',
+            activePhase: 'lecture',
+            times: { lecture: 2700, revision: 900, questions: 900 },
+            sprintTargetSec: 0,
+            sprintElapsedSec: 0,
+            rating: 5,
+            status: 'completed',
+            nextReviewDate: addDaysToISO(today, 3),
+            note: 'تأمين مجرى الهواء Airway مع تثبيت الفقرات العنقية C-Spine أول خطوة دائماً في مريض الحوادث.'
           },
           {
-            id: "row_" + Date.now() + "_2",
-            subject: "Cardiac Emergencies (ACLS)",
-            lecture: "STEMI, NSTEMI & Tachyarrhythmia Algorithms",
-            activePhase: "questions",
-            times: { lecture: 2700, revision: 900, questions: 1800 },
-            restSeconds: 600,
+            id: 'r_' + Date.now() + '_2',
+            section: 'theoretical',
+            subject: 'Cardiac ACLS',
+            lecture: 'Acute Coronary Syndrome (STEMI & NSTEMI Management)',
+            activePhase: 'questions',
+            times: { lecture: 2400, revision: 600, questions: 1500 },
+            sprintTargetSec: 1500,
+            sprintElapsedSec: 0,
             rating: 4,
-            status: "needs_revision",
-            note: "مراجعة جرعات Amiodarone و Synchronized Cardioversion في حالات Unstable VT."
+            status: 'needs_revision',
+            nextReviewDate: addDaysToISO(today, 3),
+            note: 'ممنوع إعطاء Nitroglycerin في حالات Inferior Wall MI المصحوبة بـ Right Ventricular Infarction.'
           },
           {
-            id: "row_" + Date.now() + "_3",
-            subject: "Toxicology & Overdose",
-            lecture: "Toxidromes & Antidotes (Organophosphates, Paracetamol)",
-            activePhase: "revision",
-            times: { lecture: 2400, revision: 1500, questions: 600 },
-            restSeconds: 300,
+            id: 'r_' + Date.now() + '_3',
+            section: 'practical',
+            subject: 'ECG & Arrhythmias',
+            lecture: 'تطبيق عملي: قراءة رسم القلب لحالات الطوارئ و Tachyarrhythmias',
+            activePhase: 'lecture',
+            times: { lecture: 1800, revision: 600, questions: 900 },
+            sprintTargetSec: 0,
+            sprintElapsedSec: 0,
             rating: 5,
-            status: "completed",
-            note: "Atropine حتى جفاف إفرازات الصدر (Drying of secretions) وليس اتساع الحدقة."
+            status: 'completed',
+            nextReviewDate: addDaysToISO(today, 7),
+            note: 'أي Unstable Tachycardia يتم التعامل معها فوراً بـ Synchronized DC Cardioversion.'
+          },
+          {
+            id: 'r_' + Date.now() + '_4',
+            section: 'practical',
+            subject: 'Airway & Ventilation',
+            lecture: 'عملي: Endotracheal Intubation & E-FAST Ultrasound',
+            activePhase: 'revision',
+            times: { lecture: 1500, revision: 900, questions: 300 },
+            sprintTargetSec: 0,
+            sprintElapsedSec: 0,
+            rating: 5,
+            status: 'completed',
+            nextReviewDate: '',
+            note: 'التأكد من مكان الأنبوبة الحنجرية يتم عبر Waveform Capnography + سماع الصدر في 5 نقاط.'
           }
         ]
       };
       saveState();
     }
 
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+    // =========================================================
+    // 2. SOUND CHIME (WEB AUDIO API - NO EXTERNAL URLS)
+    // =========================================================
+    function playGentleChime(type = 'bell') {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(type === 'rest' ? 523.25 : 659.25, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(type === 'rest' ? 659.25 : 880, ctx.currentTime + 0.35);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.6);
+      } catch (e) {}
     }
 
-    function ensureDayExists(dateStr) {
-      if (!appState.days[dateStr]) {
-        appState.days[dateStr] = {
-          startingAt: "",
-          finishingAt: "",
-          totalRestSeconds: 0,
-          rows: []
-        };
+    // =========================================================
+    // 3. FORMATTING & HELPERS
+    // =========================================================
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function formatMMSS(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec || 0));
+      const hrs = Math.floor(s / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      const secs = s % 60;
+      if (hrs > 0) {
+        return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function formatHHMMSS(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec || 0));
+      const hrs = Math.floor(s / 3600);
+      const mins = Math.floor((s % 3600) / 60);
+      const secs = s % 60;
+      return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function formatHoursShort(totalSec) {
+      return ((totalSec || 0) / 3600).toFixed(1) + 'h';
+    }
+
+    function getPhaseArabicLabel(phase) {
+      if (phase === 'revision') return '🔄 مراجعة';
+      if (phase === 'questions') return '✍️ أسئلة MCQs';
+      return '📖 محاضرة';
+    }
+
+    function getStatusArabicBadge(status) {
+      switch (status) {
+        case 'completed':
+          return '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">مكتمل 100%</span>';
+        case 'needs_revision':
+          return '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400">يحتاج مراجعة</span>';
+        case 'in_progress':
+          return '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-cyan-500/15 text-cyan-600 dark:text-cyan-400">جاري المذاكرة</span>';
+        default:
+          return '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-500/15 text-slate-400">لم يبدأ</span>';
       }
     }
 
-    // ==========================================
-    // 3. DATE NAVIGATION & HEADER METRICS
-    // ==========================================
-    function selectDate(newDate) {
-      if (!newDate) return;
-      stopActiveTimer();
-      currentDate = newDate;
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('toast-box');
+      el.textContent = msg;
+      el.className = 'fixed bottom-5 left-5 z-50 px-4 py-3 rounded-xl text-xs font-extrabold text-white shadow-xl transition-all no-print ' +
+        (type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-slate-800 border border-slate-700');
+      el.classList.remove('hidden');
+      clearTimeout(el._hideTimer);
+      el._hideTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    // =========================================================
+    // 4. HEADER GOALS, STREAK & ROTATION READINESS
+    // =========================================================
+    function updateDailyGoal(hoursVal) {
+      appState.settings.dailyGoalHours = Number(hoursVal) || 4;
+      saveState();
+      renderHeaderMetrics();
+    }
+
+    function renderHeaderMetrics() {
+      const goalHours = appState.settings.dailyGoalHours || 4;
+      const goalSelect = document.getElementById('daily-goal-select');
+      if (goalSelect) goalSelect.value = String(goalHours);
+
       ensureDayExists(currentDate);
-      document.getElementById('date-picker').value = currentDate;
+      const day = appState.days[currentDate];
+      let todayStudySec = 0;
+      day.rows.forEach(r => {
+        todayStudySec += (r.times.lecture || 0) + (r.times.revision || 0) + (r.times.questions || 0);
+      });
+
+      const pct = Math.min(100, Math.round((todayStudySec / (goalHours * 3600)) * 100));
+      document.getElementById('daily-goal-bar').style.width = pct + '%';
+      document.getElementById('daily-goal-pct').textContent = pct + '%';
+
+      // Study Streak calculation (consecutive days with >= 30 mins study)
+      let streak = 0;
+      let checkDate = getLocalTodayISO();
+      for (let i = 0; i < 60; i++) {
+        const dObj = appState.days[checkDate];
+        let sec = 0;
+        if (dObj && dObj.rows) {
+          dObj.rows.forEach(r => sec += (r.times.lecture || 0) + (r.times.revision || 0) + (r.times.questions || 0));
+        }
+        if (sec >= 1800) {
+          streak++;
+          checkDate = addDaysToISO(checkDate, -1);
+        } else if (i === 0) {
+          // If today hasn't reached 30m yet, check yesterday
+          checkDate = addDaysToISO(checkDate, -1);
+        } else {
+          break;
+        }
+      }
+      document.getElementById('streak-days-count').textContent = streak;
+
+      // Rotation Readiness % (40% OSCE skills + 35% MCQs & Revision ratio + 25% Completed Lectures)
+      const totalSkills = appState.osceSkills.length || 1;
+      const masteredSkills = appState.osceSkills.filter(s => s.mastered).length;
+      const osceScore = (masteredSkills / totalSkills) * 40;
+
+      let allRows = [];
+      Object.values(appState.days).forEach(d => { if (d.rows) allRows.push(...d.rows); });
+      const totalLecCount = allRows.length || 1;
+      const completedLecCount = allRows.filter(r => r.status === 'completed').length;
+      const completionScore = (completedLecCount / totalLecCount) * 25;
+
+      let totalStudyAll = 0, activePracticeAll = 0, pearlsCount = 0;
+      allRows.forEach(r => {
+        const l = r.times.lecture || 0;
+        const rev = r.times.revision || 0;
+        const q = r.times.questions || 0;
+        totalStudyAll += l + rev + q;
+        activePracticeAll += rev + q;
+        if (r.note && r.note.trim()) pearlsCount++;
+      });
+      const practiceRatio = totalStudyAll > 0 ? Math.min(1, (activePracticeAll / totalStudyAll) / 0.45) : 0;
+      const practiceScore = practiceRatio * 35;
+
+      const readiness = Math.min(100, Math.round(osceScore + completionScore + practiceScore));
+      document.getElementById('rotation-readiness-pct').textContent = readiness + '%';
+      document.getElementById('pearls-count-badge').textContent = pearlsCount;
+    }
+
+    // =========================================================
+    // 5. DAY NAVIGATION, HANDOVER & SPACED REPETITION ALERTS
+    // =========================================================
+    function changeDay(delta) {
+      currentDate = addDaysToISO(currentDate, delta);
+      ensureDayExists(currentDate);
       renderAll();
     }
 
-    function changeDate(deltaDays) {
-      const parts = currentDate.split('-').map(Number);
-      const d = new Date(parts[0], parts[1] - 1, parts[2]);
-      d.setDate(d.getDate() + deltaDays);
-      const yyyy = d.getFullYear();
-      const mm = String(d.getMonth() + 1).padStart(2, '0');
-      const dd = String(d.getDate()).padStart(2, '0');
-      selectDate(`${yyyy}-${mm}-${dd}`);
-    }
-
     function goToToday() {
-      selectDate(getTodayISO());
+      currentDate = getLocalTodayISO();
+      ensureDayExists(currentDate);
+      renderAll();
     }
 
-    function updateDayMeta(field, val) {
+    function selectDate(val) {
+      if (!val) return;
+      currentDate = val;
+      ensureDayExists(currentDate);
+      renderAll();
+    }
+
+    function updateDayTimeField(field, val) {
       ensureDayExists(currentDate);
       appState.days[currentDate][field] = val;
       saveState();
     }
 
-    function renderHeaderInfo() {
-      const dayObj = appState.days[currentDate];
-      const parts = currentDate.split('-').map(Number);
-      const dateObj = new Date(parts[0], parts[1] - 1, parts[2]);
+    function renderDayHeader() {
+      ensureDayExists(currentDate);
+      const dayData = appState.days[currentDate];
+      const dateObj = new Date(currentDate + 'T00:00:00');
 
-      const dayNameAr = dateObj.toLocaleDateString('ar-EG', { weekday: 'long' });
+      const dayName = dateObj.toLocaleDateString('ar-EG', { weekday: 'long' });
       const fullDateAr = dateObj.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
       const fullDateEn = dateObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+      const isToday = currentDate === getLocalTodayISO();
 
-      document.getElementById('display-day-name').textContent = dayNameAr;
-      document.getElementById('display-full-date').textContent = `${fullDateAr}  |  ${fullDateEn}`;
+      document.getElementById('display-day-name').textContent = isToday ? `${dayName} (اليوم)` : dayName;
+      document.getElementById('display-full-date').textContent = `${fullDateAr}  •  ${fullDateEn}`;
+      document.getElementById('date-picker').value = currentDate;
 
-      document.getElementById('starting-at-input').value = dayObj.startingAt || "";
-      document.getElementById('finishing-at-input').value = dayObj.finishingAt || "";
+      document.getElementById('input-starting-at').value = dayData.startingAt || '';
+      document.getElementById('input-finishing-at').value = dayData.finishingAt || '';
+      document.getElementById('handover-input').value = dayData.handoverNote || '';
 
-      // Compute total active study seconds across all rows for currentDate
       let totalStudySec = 0;
-      dayObj.rows.forEach(r => {
+      dayData.rows.forEach(r => {
         totalStudySec += (r.times.lecture || 0) + (r.times.revision || 0) + (r.times.questions || 0);
       });
 
-      document.getElementById('total-study-time').textContent = formatSeconds(totalStudySec);
-      document.getElementById('total-rest-time').textContent = formatSeconds(dayObj.totalRestSeconds || 0);
+      document.getElementById('stat-day-study').textContent = formatHHMMSS(totalStudySec);
+      document.getElementById('stat-day-rest').textContent = formatHHMMSS(dayData.restSeconds || 0);
 
-      // Show/Hide clear sample button
-      const clearBtn = document.getElementById('clear-sample-btn');
-      if (dayObj.isSample) {
-        clearBtn.classList.remove('hidden');
-      } else {
-        clearBtn.classList.add('hidden');
-      }
+      renderSmartAlerts();
     }
 
-    // ==========================================
-    // 4. TABLE OPERATIONS & INTERACTIVE TIMER
-    // ==========================================
-    function addNewRow() {
+    function renderSmartAlerts() {
+      const area = document.getElementById('smart-alerts-area');
+      let alertsHtml = '';
+
+      // 1) Yesterday's Handover Note Welcome Banner
+      const prevDate = addDaysToISO(currentDate, -1);
+      const prevDay = appState.days[prevDate];
+      if (prevDay && prevDay.handoverNote && prevDay.handoverNote.trim()) {
+        alertsHtml += `
+          <div class="bg-indigo-500/10 border border-indigo-500/30 rounded-2xl px-4 py-3 flex items-center justify-between gap-3 text-xs">
+            <div class="flex items-center gap-2.5">
+              <span class="text-lg">📋</span>
+              <div>
+                <span class="font-black text-indigo-600 dark:text-indigo-300">رسالة الأمس (Handover Plan): </span>
+                <span class="text-slate-700 dark:text-slate-200 font-semibold">${escapeHtml(prevDay.handoverNote)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // 2) Spaced Repetition Due Lectures for currentDate
+      const dueLectures = [];
+      Object.entries(appState.days).forEach(([dStr, dObj]) => {
+        if (dStr === currentDate || !dObj.rows) return;
+        dObj.rows.forEach(r => {
+          if (r.nextReviewDate && r.nextReviewDate <= currentDate && !r._srDismissedFor?.[currentDate]) {
+            dueLectures.push({ ...r, sourceDate: dStr });
+          }
+        });
+      });
+
+      if (dueLectures.length > 0) {
+        const itemsHtml = dueLectures.map(item => `
+          <div class="flex items-center justify-between gap-2 bg-white/70 dark:bg-slate-900/80 px-3 py-1.5 rounded-xl border border-amber-500/25">
+            <div>
+              <span class="font-extrabold text-amber-600 dark:text-amber-400 ltr">${escapeHtml(item.subject)}</span>
+              <span class="mx-1 text-slate-400">•</span>
+              <span class="font-bold">${escapeHtml(item.lecture || 'محاضرة للمراجعة')}</span>
+              <span class="text-[10px] text-slate-400 mr-1">(من ${item.sourceDate})</span>
+            </div>
+            <button onclick="addDueReviewToToday('${item.sourceDate}', '${item.id}')" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-[11px] shrink-0 transition">
+              + أضف لمراجعة اليوم
+            </button>
+          </div>
+        `).join('');
+
+        alertsHtml += `
+          <div class="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3.5 space-y-2 text-xs">
+            <div class="font-black text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+              <span>🔔 تذكير المراجعة المتباعدة (Spaced Repetition): لديك ${dueLectures.length} محاضرة مستحقة للمراجعة اليوم!</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${itemsHtml}</div>
+          </div>
+        `;
+      }
+
+      area.innerHTML = alertsHtml;
+    }
+
+    function addDueReviewToToday(sourceDate, rowId) {
+      const srcDay = appState.days[sourceDate];
+      if (!srcDay) return;
+      const srcRow = srcDay.rows.find(r => r.id === rowId);
+      if (!srcRow) return;
+
+      srcRow.nextReviewDate = ''; // Clear old due trigger
       ensureDayExists(currentDate);
-      const dayObj = appState.days[currentDate];
-      dayObj.rows.push({
-        id: "row_" + Date.now() + "_" + Math.floor(Math.random() * 1000),
-        subject: appState.subjects[0] || "Trauma & ATLS",
-        lecture: "",
-        activePhase: "lecture",
+      appState.days[currentDate].rows.push({
+        id: 'r_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        section: srcRow.section || 'theoretical',
+        subject: srcRow.subject,
+        lecture: 'مراجعة متباعدة: ' + (srcRow.lecture || ''),
+        activePhase: 'revision',
         times: { lecture: 0, revision: 0, questions: 0 },
-        restSeconds: 0,
+        sprintTargetSec: 0,
+        sprintElapsedSec: 0,
         rating: 0,
-        status: "in_progress",
-        note: ""
+        status: 'in_progress',
+        nextReviewDate: '',
+        note: srcRow.note || ''
       });
       saveState();
       renderAll();
-      showToast("تمت إضافة صف جديد للمحاضرة", "success");
+      showToast('تمت إضافة المحاضرة إلى جدول مراجعة اليوم 🔄', 'success');
+    }
+
+    // =========================================================
+    // 6. TABLE MANAGEMENT (THEORETICAL & PRACTICAL)
+    // =========================================================
+    function setSectionFilter(filter) {
+      sectionFilter = filter;
+      ['all', 'theoretical', 'practical'].forEach(key => {
+        const btn = document.getElementById('filter-btn-' + key);
+        if (!btn) return;
+        btn.className = key === filter
+          ? 'px-3 py-1.5 rounded-lg bg-slate-900 text-white dark:bg-emerald-600 transition shadow-sm'
+          : 'px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700 transition';
+      });
+      renderTables();
+    }
+
+    function addNewRow(sectionType, presetSubject = 'Trauma & ATLS', presetLecture = '') {
+      ensureDayExists(currentDate);
+      const newRow = {
+        id: 'r_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        section: sectionType,
+        subject: presetSubject,
+        lecture: presetLecture,
+        activePhase: 'lecture',
+        times: { lecture: 0, revision: 0, questions: 0 },
+        sprintTargetSec: 0,
+        sprintElapsedSec: 0,
+        rating: 0,
+        status: 'in_progress',
+        nextReviewDate: '',
+        note: ''
+      };
+      appState.days[currentDate].rows.push(newRow);
+      lastFocusedRowId = newRow.id;
+      saveState();
+      renderAll();
+      showToast(sectionType === 'practical' ? 'تمت إضافة جلسة عملي جديدة 🩺' : 'تمت إضافة محاضرة نظري جديدة 📘', 'success');
     }
 
     function deleteRow(rowId) {
-      if (activeTimer.rowId === rowId) {
-        stopActiveTimer();
-      }
-      const dayObj = appState.days[currentDate];
-      dayObj.rows = dayObj.rows.filter(r => r.id !== rowId);
-      saveState();
-      renderAll();
-      showToast("تم حذف الصف", "info");
-    }
-
-    function clearSampleData() {
-      stopActiveTimer();
-      appState.days[currentDate] = {
-        startingAt: "",
-        finishingAt: "",
-        totalRestSeconds: 0,
-        isSample: false,
-        rows: []
-      };
-      saveState();
-      renderAll();
-      showToast("تم مسح البيانات التجريبية، جاهز لبدء يومك!", "success");
-    }
-
-    function updateRowField(rowId, field, value) {
-      const row = appState.days[currentDate].rows.find(r => r.id === rowId);
-      if (row) {
-        row[field] = value;
+      openConfirmModal('حذف المحاضرة', 'هل أنت متأكد من حذف هذا الصف من جدول اليوم؟', () => {
+        if (activeTimer.rowId === rowId) stopTimerInternal();
+        const day = appState.days[currentDate];
+        day.rows = day.rows.filter(r => r.id !== rowId);
         saveState();
-        renderAnalytics();
-      }
+        renderAll();
+        showToast('تم حذف الصف بنجاح', 'info');
+      });
+    }
+
+    function updateRowText(rowId, field, value) {
+      const row = appState.days[currentDate].rows.find(r => r.id === rowId);
+      if (!row) return;
+      row[field] = value;
+      lastFocusedRowId = rowId;
+      saveState();
+      renderAnalytics();
+    }
+
+    function updateRowSection(rowId, newSection) {
+      const row = appState.days[currentDate].rows.find(r => r.id === rowId);
+      if (!row) return;
+      row.section = newSection;
+      saveState();
+      renderAll();
     }
 
     function setRowPhase(rowId, phase) {
       const row = appState.days[currentDate].rows.find(r => r.id === rowId);
-      if (row) {
-        row.activePhase = phase;
-        saveState();
-        renderTable();
+      if (!row) return;
+      row.activePhase = phase;
+      lastFocusedRowId = rowId;
+      saveState();
+      renderTables();
+    }
+
+    function setSprintPreset(rowId, minutes) {
+      const row = appState.days[currentDate].rows.find(r => r.id === rowId);
+      if (!row) return;
+      row.sprintTargetSec = minutes * 60;
+      row.sprintElapsedSec = 0;
+      lastFocusedRowId = rowId;
+      saveState();
+      renderTables();
+      if (minutes > 0) {
+        showToast(`تم ضبط مؤقت العد التنازلي على ${minutes} دقيقة ⏱️`, 'info');
+      } else {
+        showToast('تم التبديل للعداد التصاعدي المفتوح', 'info');
       }
     }
 
-    // Timer Controls: Start, Stop, Rest, Restart
-    function handleTimerAction(rowId, action) {
-      const dayObj = appState.days[currentDate];
-      const row = dayObj.rows.find(r => r.id === rowId);
-      if (!row) return;
+    function renderTables() {
+      ensureDayExists(currentDate);
+      const allRows = appState.days[currentDate].rows;
+      allRows.forEach(r => { if (!r.section) r.section = 'theoretical'; });
 
-      const nowTimeStr = getCurrentHHMM();
+      const theoRows = allRows.filter(r => r.section === 'theoretical');
+      const pracRows = allRows.filter(r => r.section === 'practical');
+
+      document.getElementById('badge-all-count').textContent = allRows.length;
+      document.getElementById('badge-theo-count').textContent = theoRows.length;
+      document.getElementById('badge-prac-count').textContent = pracRows.length;
+
+      const container = document.getElementById('tables-container');
+      let html = '';
+
+      if (sectionFilter === 'all' || sectionFilter === 'theoretical') {
+        html += buildSectionTableCard(
+          'theoretical',
+          '📘 القسم النظري (Theoretical Lectures)',
+          'border-cyan-500/30',
+          'bg-cyan-500/10 text-cyan-800 dark:text-cyan-300',
+          theoRows
+        );
+      }
+
+      if (sectionFilter === 'all' || sectionFilter === 'practical') {
+        html += buildSectionTableCard(
+          'practical',
+          '🩺 القسم العملي والإكلينيكي (Practical & OSCE Skills)',
+          'border-emerald-500/30',
+          'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300',
+          pracRows
+        );
+      }
+
+      container.innerHTML = html;
+    }
+
+    function buildSectionTableCard(sectionKey, title, borderClass, headerBadgeClass, rows) {
+      const rowsHtml = rows.length === 0
+        ? `<tr>
+            <td colspan="4" class="py-8 text-center text-xs text-slate-400">
+              لا توجد عناصر في هذا القسم حالياً.
+              <button onclick="addNewRow('${sectionKey}')" class="mr-2 underline font-bold text-emerald-500 hover:text-emerald-400">+ أضف الآن</button>
+            </td>
+          </tr>`
+        : rows.map((row, idx) => buildTableRowHTML(row, idx)).join('');
+
+      return `
+        <div class="bg-white dark:bg-[#0f172a] rounded-2xl border ${borderClass} shadow-sm overflow-hidden">
+          <div class="px-4 py-3 ${headerBadgeClass} border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+            <div class="font-black text-sm sm:text-base flex items-center gap-2">
+              <span>${title}</span>
+              <span class="text-xs px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-900/80 font-mono">${rows.length}</span>
+            </div>
+            <button onclick="addNewRow('${sectionKey}')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-white dark:bg-slate-900 hover:opacity-90 shadow-sm transition no-print">
+              + إضافة هنا
+            </button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-right border-collapse">
+              <thead>
+                <tr class="bg-slate-50 dark:bg-slate-950/70 text-slate-500 dark:text-slate-400 text-xs border-b border-slate-200 dark:border-slate-800">
+                  <th class="py-3 px-3 text-center w-14 font-extrabold">#</th>
+                  <th class="py-3 px-4 min-w-[205px] font-extrabold">اسم المادة / <span class="ltr font-mono">Subject</span></th>
+                  <th class="py-3 px-4 min-w-[300px] font-extrabold">المحاضرة ووضع المذاكرة / <span class="ltr font-mono">Lecture</span></th>
+                  <th class="py-3 px-4 min-w-[345px] font-extrabold">المؤقت التفاعلي والتقييم / <span class="ltr font-mono">Timer</span></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 dark:divide-slate-800 text-sm">
+                ${rowsHtml}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function buildTableRowHTML(row, idx) {
+      const isStudyRunning = activeTimer.date === currentDate && activeTimer.rowId === row.id && activeTimer.mode === 'study';
+      const isRestRunning = activeTimer.date === currentDate && activeTimer.rowId === row.id && activeTimer.mode === 'rest';
+      const isAnyRunning = isStudyRunning || isRestRunning;
+
+      // In Zen Mode, hide non-active rows if a timer is running
+      const zenDimClass = (document.body.classList.contains('zen-mode') && activeTimer.rowId && !isAnyRunning) ? 'hidden' : '';
+
+      const rowClass = isStudyRunning
+        ? 'row-active-study bg-emerald-500/5'
+        : isRestRunning
+          ? 'row-active-rest bg-amber-500/5'
+          : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40';
+
+      const activePhaseSec = row.times[row.activePhase] || 0;
+      const totalRowSec = (row.times.lecture || 0) + (row.times.revision || 0) + (row.times.questions || 0);
+      const dayRestSec = appState.days[currentDate].restSeconds || 0;
+
+      // Determine main clock text (Sprint countdown vs Open count-up vs Rest)
+      let mainClockText = formatMMSS(activePhaseSec);
+      let clockSubLabel = getPhaseArabicLabel(row.activePhase);
+      if (isRestRunning) {
+        mainClockText = formatMMSS(dayRestSec);
+        clockSubLabel = '☕ وقت الراحة (Rest)';
+      } else if (row.sprintTargetSec > 0) {
+        const rem = Math.max(0, row.sprintTargetSec - (row.sprintElapsedSec || 0));
+        mainClockText = formatMMSS(rem);
+        clockSubLabel = `⏱️ عد تنازلي (${Math.round(row.sprintTargetSec / 60)}د) • ${getPhaseArabicLabel(row.activePhase)}`;
+      }
+
+      const starsText = row.rating > 0
+        ? `<span class="text-amber-400">${'★'.repeat(row.rating)}</span><span class="text-slate-400">${'★'.repeat(5 - row.rating)}</span>`
+        : '<span class="text-slate-400">بدون تقييم</span>';
+
+      return `
+        <tr onclick="lastFocusedRowId='${row.id}'" class="transition ${rowClass} ${zenDimClass}">
+          <!-- Column 1: # Sequential Number -->
+          <td class="py-3.5 px-3 text-center align-top">
+            <div class="w-8 h-8 mx-auto rounded-lg bg-slate-100 dark:bg-slate-800 font-mono font-black flex items-center justify-center border border-slate-200 dark:border-slate-700">
+              ${idx + 1}
+            </div>
+            <button onclick="deleteRow('${row.id}')" class="mt-2 text-[11px] text-slate-400 hover:text-rose-500 font-bold transition no-print">حذف</button>
+          </td>
+
+          <!-- Column 2: Subject -->
+          <td class="py-3.5 px-4 align-top space-y-2">
+            <input type="text" list="er-subjects-list" value="${escapeHtml(row.subject)}"
+              oninput="updateRowText('${row.id}', 'subject', this.value)"
+              placeholder="اسم المادة..."
+              class="w-full rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 ltr text-right" />
+
+            <div class="flex items-center justify-between text-[11px] flex-wrap gap-1">
+              <span>${starsText}</span>
+              ${getStatusArabicBadge(row.status)}
+            </div>
+            ${row.nextReviewDate ? `<div class="text-[10px] text-indigo-500 font-bold">📅 المراجعة القادمة: <span class="font-mono ltr">${row.nextReviewDate}</span></div>` : ''}
+          </td>
+
+          <!-- Column 3: Editable Lecture + Section Switch + 3 Study Phases -->
+          <td class="py-3.5 px-4 align-top space-y-2">
+            <div class="flex items-center gap-1.5">
+              <input type="text" value="${escapeHtml(row.lecture)}"
+                oninput="updateRowText('${row.id}', 'lecture', this.value)"
+                placeholder="اكتب اسم المحاضرة هنا بحرية..."
+                class="flex-1 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+
+              <select onchange="updateRowSection('${row.id}', this.value)" title="نقل بين النظري والعملي"
+                class="rounded-xl px-2 py-2 text-xs font-extrabold border cursor-pointer focus:outline-none no-print ${row.section === 'practical' ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' : 'bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border-cyan-500/30'}">
+                <option value="theoretical" ${row.section !== 'practical' ? 'selected' : ''}>📘 نظري</option>
+                <option value="practical" ${row.section === 'practical' ? 'selected' : ''}>🩺 عملي</option>
+              </select>
+            </div>
+
+            <!-- 3 Modes: Lecture | Revision | MCQs -->
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button onclick="setRowPhase('${row.id}', 'lecture')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${row.activePhase === 'lecture' ? 'bg-cyan-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">
+                📖 محاضرة (<span id="sub-lec-${row.id}" class="font-mono ltr">${formatMMSS(row.times.lecture)}</span>)
+              </button>
+              <button onclick="setRowPhase('${row.id}', 'revision')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${row.activePhase === 'revision' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">
+                🔄 مراجعة (<span id="sub-rev-${row.id}" class="font-mono ltr">${formatMMSS(row.times.revision)}</span>)
+              </button>
+              <button onclick="setRowPhase('${row.id}', 'questions')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${row.activePhase === 'questions' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">
+                ✍️ أسئلة (<span id="sub-q-${row.id}" class="font-mono ltr">${formatMMSS(row.times.questions)}</span>)
+              </button>
+            </div>
+          </td>
+
+          <!-- Column 4: Interactive Timer (MM:SS) + Sprint Presets + Start, Stop, Rest, Restart + Rating Button -->
+          <td class="py-3.5 px-4 align-top">
+            <div class="space-y-2">
+              <!-- Sprint / Pomodoro Presets -->
+              <div class="flex items-center justify-between gap-1 text-[10px] font-bold no-print">
+                <span class="text-slate-400">وضع العداد:</span>
+                <div class="flex items-center gap-1">
+                  <button onclick="setSprintPreset('${row.id}', 0)" class="px-2 py-0.5 rounded ${!row.sprintTargetSec ? 'bg-slate-800 text-white dark:bg-slate-700' : 'bg-slate-100 dark:bg-slate-800/60 text-slate-500'}">مفتوح</button>
+                  <button onclick="setSprintPreset('${row.id}', 25)" class="px-2 py-0.5 rounded ${row.sprintTargetSec === 1500 ? 'bg-emerald-600 text-white' : 'bg-slate-100 dark:bg-slate-800/60 text-slate-500'}">25د MCQs</button>
+                  <button onclick="setSprintPreset('${row.id}', 45)" class="px-2 py-0.5 rounded ${row.sprintTargetSec === 2700 ? 'bg-cyan-600 text-white' : 'bg-slate-100 dark:bg-slate-800/60 text-slate-500'}">45د مذاكرة</button>
+                  <button onclick="setSprintPreset('${row.id}', 10)" class="px-2 py-0.5 rounded ${row.sprintTargetSec === 600 ? 'bg-amber-500 text-slate-950' : 'bg-slate-100 dark:bg-slate-800/60 text-slate-500'}">10د مراجعة</button>
+                </div>
+              </div>
+
+              <!-- Digital Timer Box -->
+              <div class="bg-slate-950 text-white rounded-xl px-3.5 py-2 border border-slate-800 flex items-center justify-between">
+                <div>
+                  <div class="text-[11px] font-bold ${isRestRunning ? 'text-amber-400' : isStudyRunning ? 'text-emerald-400' : 'text-slate-400'}">
+                    ${clockSubLabel}
+                  </div>
+                  <div class="text-[10px] text-slate-400 font-mono">
+                    إجمالي المحاضرة: <span id="row-total-${row.id}" class="text-slate-200 font-bold ltr">${formatMMSS(totalRowSec)}</span>
+                  </div>
+                </div>
+                <div id="clock-${row.id}" class="font-mono text-2xl font-black tracking-wider ltr ${isRestRunning ? 'text-amber-400' : isStudyRunning ? 'text-emerald-400' : 'text-white'}">
+                  ${mainClockText}
+                </div>
+              </div>
+
+              <!-- 4 Required Buttons: Start, Stop, Rest, Restart -->
+              <div class="grid grid-cols-4 gap-1.5 ltr no-print">
+                <button onclick="timerAction('${row.id}', 'start')" class="py-1.5 px-2 rounded-lg text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white transition">
+                  ▶ Start
+                </button>
+                <button onclick="timerAction('${row.id}', 'stop')" class="py-1.5 px-2 rounded-lg text-xs font-extrabold bg-rose-600 hover:bg-rose-500 text-white transition">
+                  ⏸ Stop
+                </button>
+                <button onclick="timerAction('${row.id}', 'rest')" class="py-1.5 px-2 rounded-lg text-xs font-extrabold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
+                  ☕ Rest
+                </button>
+                <button onclick="timerAction('${row.id}', 'restart')" class="py-1.5 px-2 rounded-lg text-xs font-extrabold bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-white transition">
+                  ↺ Restart
+                </button>
+              </div>
+
+              <!-- Rating Button -->
+              <button onclick="openRatingModal('${row.id}')" class="w-full py-1.5 px-3 rounded-xl text-xs font-extrabold bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30 transition flex items-center justify-center gap-1.5 no-print">
+                <span>⭐ تقييم الجلسة والمحاضرة</span>
+                <span class="font-mono">(${row.rating > 0 ? row.rating + '/5' : 'أضف تقييمك'})</span>
+              </button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }
+
+    // =========================================================
+    // 7. INTERACTIVE TIMER ENGINE & SMART REST ALERT
+    // =========================================================
+    function timerAction(rowId, action) {
+      ensureDayExists(currentDate);
+      const day = appState.days[currentDate];
+      const row = day.rows.find(r => r.id === rowId);
+      if (!row) return;
+      lastFocusedRowId = rowId;
 
       if (action === 'start') {
-        // Auto-capture Starting At if empty
-        if (!dayObj.startingAt) {
-          dayObj.startingAt = nowTimeStr;
-        }
-        dayObj.finishingAt = nowTimeStr;
-        activeTimer = { date: currentDate, rowId: rowId, mode: 'study' };
-        document.getElementById('active-status-pill').classList.remove('hidden');
-        document.getElementById('active-status-pill').textContent = `جاري المذاكرة: ${row.lecture || row.subject}`;
-        document.getElementById('active-status-pill').className = "text-xs px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-500 font-semibold animate-pulse";
-        showToast(`بدأ المؤقت: ${row.lecture || row.subject}`, "success");
-      } 
-      else if (action === 'stop') {
-        if (activeTimer.rowId === rowId) {
-          dayObj.finishingAt = nowTimeStr;
-          stopActiveTimer();
-          showToast("تم إيقاف المؤقت مؤقتاً", "info");
-        }
-      } 
-      else if (action === 'rest') {
-        if (!dayObj.startingAt) {
-          dayObj.startingAt = nowTimeStr;
-        }
-        dayObj.finishingAt = nowTimeStr;
-        activeTimer = { date: currentDate, rowId: rowId, mode: 'rest' };
-        document.getElementById('active-status-pill').classList.remove('hidden');
-        document.getElementById('active-status-pill').textContent = "وقت راحة (Rest)...";
-        document.getElementById('active-status-pill').className = "text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-500 font-semibold animate-pulse";
-        showToast("بدأت الاستراحة (Rest) - يتم احتساب وقت الراحة", "warning");
-      } 
-      else if (action === 'restart') {
-        if (activeTimer.rowId === rowId) {
-          stopActiveTimer();
-        }
-        // Reset current active phase time or all row study times
-        row.times[row.activePhase] = 0;
-        showToast(`تمت إعادة ضبط مؤقت (${getPhaseLabelAr(row.activePhase)}) إلى 00:00`, "info");
+        if (!day.startingAt) day.startingAt = getCurrentHHMM();
+        day.finishingAt = getCurrentHHMM();
+        startTimerInternal(currentDate, rowId, 'study');
+        showToast('بدأ مؤقت المذاكرة (' + getPhaseArabicLabel(row.activePhase) + ')', 'success');
+      } else if (action === 'rest') {
+        if (!day.startingAt) day.startingAt = getCurrentHHMM();
+        day.finishingAt = getCurrentHHMM();
+        restAlert15Fired = false;
+        startTimerInternal(currentDate, rowId, 'rest');
+        showToast('بدأ وقت الراحة (Rest) ☕', 'info');
+      } else if (action === 'stop') {
+        day.finishingAt = getCurrentHHMM();
+        stopTimerInternal();
+        saveState();
+        renderAll();
+        triggerAutoGithubSync();
+        showToast('تم إيقاف المؤقت وحفظ الجلسة', 'info');
+      } else if (action === 'restart') {
+        openConfirmModal(
+          'إعادة ضبط المؤقت (Restart)',
+          `هل تريد تصفير وقت (${getPhaseArabicLabel(row.activePhase)}) لهذه المحاضرة والبدء من 00:00؟`,
+          () => {
+            if (activeTimer.rowId === rowId) stopTimerInternal();
+            row.times[row.activePhase] = 0;
+            row.sprintElapsedSec = 0;
+            saveState();
+            renderAll();
+            showToast('تم تصفير العداد بنجاح', 'info');
+          }
+        );
       }
-
-      saveState();
-      renderHeaderInfo();
-      renderTable();
-      renderAnalytics();
     }
 
-    function stopActiveTimer() {
-      activeTimer = { date: null, rowId: null, mode: null };
-      const pill = document.getElementById('active-status-pill');
-      if (pill) pill.classList.add('hidden');
-    }
+    function startTimerInternal(dateStr, rowId, mode) {
+      stopTimerInternal();
+      activeTimer = { date: dateStr, rowId, mode };
+      renderAll();
 
-    function startGlobalTick() {
-      if (timerInterval) clearInterval(timerInterval);
       timerInterval = setInterval(() => {
-        if (!activeTimer.rowId || !activeTimer.date) return;
-
-        const dayObj = appState.days[activeTimer.date];
-        if (!dayObj) return;
-        const row = dayObj.rows.find(r => r.id === activeTimer.rowId);
-        if (!row) return;
+        const d = appState.days[activeTimer.date];
+        if (!d) return;
+        const r = d.rows.find(item => item.id === activeTimer.rowId);
+        if (!r) return;
 
         if (activeTimer.mode === 'study') {
-          const phase = row.activePhase || 'lecture';
-          row.times[phase] = (row.times[phase] || 0) + 1;
-          dayObj.finishingAt = getCurrentHHMM();
+          r.times[r.activePhase] = (r.times[r.activePhase] || 0) + 1;
+          if (r.sprintTargetSec > 0) {
+            r.sprintElapsedSec = (r.sprintElapsedSec || 0) + 1;
+            if (r.sprintElapsedSec >= r.sprintTargetSec) {
+              playGentleChime('bell');
+              showToast('🎉 انتهت مدة الجلسة المحددة! أحسنت يا بطل الطوارئ', 'success');
+              r.sprintTargetSec = 0;
+              r.sprintElapsedSec = 0;
+              stopTimerInternal();
+              saveState();
+              renderAll();
+              triggerAutoGithubSync();
+              return;
+            }
+          }
         } else if (activeTimer.mode === 'rest') {
-          row.restSeconds = (row.restSeconds || 0) + 1;
-          dayObj.totalRestSeconds = (dayObj.totalRestSeconds || 0) + 1;
-          dayObj.finishingAt = getCurrentHHMM();
+          d.restSeconds = (d.restSeconds || 0) + 1;
+          // Smart Rest Alert at 15 minutes (900s) and every 15 mins after
+          if (d.restSeconds > 0 && d.restSeconds % 900 === 0 && !restAlert15Fired) {
+            restAlert15Fired = true;
+            playGentleChime('rest');
+            showToast('☕ تنبيه الراحة: مرّت 15 دقيقة استراحة، هل أنت مستعد للعودة؟', 'info');
+          } else if (d.restSeconds % 900 !== 0) {
+            restAlert15Fired = false;
+          }
         }
 
-        // Update DOM live without full table re-render (preserves input focus)
-        updateLiveTimerDOM(row);
+        d.finishingAt = getCurrentHHMM();
+        saveState();
+
         if (activeTimer.date === currentDate) {
-          renderHeaderInfo();
-        }
-
-        // Persist every 5 seconds
-        const totalTicks = (row.times.lecture + row.times.revision + row.times.questions + row.restSeconds);
-        if (totalTicks % 5 === 0) {
-          saveState();
-          renderAnalytics();
+          updateLiveTimerDOM(r, d);
         }
       }, 1000);
     }
 
-    function updateLiveTimerDOM(row) {
-      const timerDisplay = document.getElementById(`timer-display-${row.id}`);
-      const subBreakdown = document.getElementById(`sub-breakdown-${row.id}`);
-      if (timerDisplay) {
+    function stopTimerInternal() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      activeTimer = { date: null, rowId: null, mode: null };
+    }
+
+    function updateLiveTimerDOM(row, day) {
+      const clockEl = document.getElementById('clock-' + row.id);
+      if (clockEl) {
         if (activeTimer.mode === 'rest') {
-          timerDisplay.textContent = formatMMSS(row.restSeconds || 0);
+          clockEl.textContent = formatMMSS(day.restSeconds || 0);
+        } else if (row.sprintTargetSec > 0) {
+          clockEl.textContent = formatMMSS(Math.max(0, row.sprintTargetSec - (row.sprintElapsedSec || 0)));
         } else {
-          const totalRowSec = (row.times.lecture || 0) + (row.times.revision || 0) + (row.times.questions || 0);
-          timerDisplay.textContent = formatMMSS(totalRowSec);
+          clockEl.textContent = formatMMSS(row.times[row.activePhase] || 0);
         }
       }
-      if (subBreakdown) {
-        subBreakdown.innerHTML = renderRowPhaseBadgesHTML(row);
+
+      const subLec = document.getElementById('sub-lec-' + row.id);
+      const subRev = document.getElementById('sub-rev-' + row.id);
+      const subQ = document.getElementById('sub-q-' + row.id);
+      const rowTotal = document.getElementById('row-total-' + row.id);
+
+      if (subLec) subLec.textContent = formatMMSS(row.times.lecture || 0);
+      if (subRev) subRev.textContent = formatMMSS(row.times.revision || 0);
+      if (subQ) subQ.textContent = formatMMSS(row.times.questions || 0);
+
+      const totalRowSec = (row.times.lecture || 0) + (row.times.revision || 0) + (row.times.questions || 0);
+      if (rowTotal) rowTotal.textContent = formatMMSS(totalRowSec);
+
+      let totalDayStudy = 0;
+      day.rows.forEach(item => {
+        totalDayStudy += (item.times.lecture || 0) + (item.times.revision || 0) + (item.times.questions || 0);
+      });
+
+      const dayStudyEl = document.getElementById('stat-day-study');
+      const dayRestEl = document.getElementById('stat-day-rest');
+      const finishInput = document.getElementById('input-finishing-at');
+
+      if (dayStudyEl) dayStudyEl.textContent = formatHHMMSS(totalDayStudy);
+      if (dayRestEl) dayRestEl.textContent = formatHHMMSS(day.restSeconds || 0);
+      if (finishInput) finishInput.value = day.finishingAt || '';
+
+      // Update daily goal bar smoothly
+      const goalHours = appState.settings.dailyGoalHours || 4;
+      const pct = Math.min(100, Math.round((totalDayStudy / (goalHours * 3600)) * 100));
+      const bar = document.getElementById('daily-goal-bar');
+      const pctEl = document.getElementById('daily-goal-pct');
+      if (bar) bar.style.width = pct + '%';
+      if (pctEl) pctEl.textContent = pct + '%';
+    }
+
+    // Keyboard Shortcuts: Space = Start/Stop, R = Rest (only when not typing in an input)
+    document.addEventListener('keydown', function (e) {
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (activeTimer.rowId) {
+          timerAction(activeTimer.rowId, 'stop');
+        } else {
+          const rows = appState.days[currentDate]?.rows || [];
+          const targetId = lastFocusedRowId || (rows[0] && rows[0].id);
+          if (targetId) timerAction(targetId, 'start');
+        }
+      } else if (e.key === 'r' || e.key === 'R' || e.key === 'ق') {
+        const rows = appState.days[currentDate]?.rows || [];
+        const targetId = activeTimer.rowId || lastFocusedRowId || (rows[0] && rows[0].id);
+        if (targetId) timerAction(targetId, 'rest');
       }
+    });
+
+    // =========================================================
+    // 8. ZEN FOCUS MODE
+    // =========================================================
+    function toggleZenMode() {
+      const isZen = document.body.classList.toggle('zen-mode');
+      document.getElementById('zen-btn-label').textContent = isZen ? 'إنهاء التركيز' : 'وضع التركيز';
+      renderTables();
     }
 
-    function renderTable() {
-      const tbody = document.getElementById('study-table-body');
-      const emptyState = document.getElementById('empty-table-state');
-      const rows = appState.days[currentDate].rows;
-
-      if (!rows.length) {
-        tbody.innerHTML = "";
-        emptyState.classList.remove('hidden');
-        return;
-      }
-      emptyState.classList.add('hidden');
-
-      tbody.innerHTML = rows.map((row, idx) => {
-        const isStudyActive = activeTimer.date === currentDate && activeTimer.rowId === row.id && activeTimer.mode === 'study';
-        const isRestActive = activeTimer.date === currentDate && activeTimer.rowId === row.id && activeTimer.mode === 'rest';
-        const rowHighlightClass = isStudyActive ? 'active-study-row bg-emerald-500/5' : (isRestActive ? 'active-rest-row bg-amber-500/5' : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/40');
-
-        const totalRowStudySec = (row.times.lecture || 0) + (row.times.revision || 0) + (row.times.questions || 0);
-        const displayClock = isRestActive ? formatMMSS(row.restSeconds || 0) : formatMMSS(totalRowStudySec);
-
-        // Subject Options
-        const subjectOptions = appState.subjects.map(sub => 
-          `<option value="${escapeHtml(sub)}" ${row.subject === sub ? 'selected' : ''}>${escapeHtml(sub)}</option>`
-        ).join('');
-
-        // Rating Stars Display
-        const starsHtml = row.rating > 0 
-          ? `<span class="text-amber-400 font-bold">${'★'.repeat(row.rating)}<span class="text-slate-300 dark:text-slate-600">${'★'.repeat(5 - row.rating)}</span></span>`
-          : `<span class="text-slate-400 text-[11px]">لم يُقيّم</span>`;
-
-        return `
-          <tr class="transition border-b border-slate-200 dark:border-slate-700/70 ${rowHighlightClass}">
-            <!-- Column 1: # Index -->
-            <td class="py-3.5 px-3 text-center align-top">
-              <div class="w-8 h-8 mx-auto rounded-lg bg-slate-100 dark:bg-slate-900 font-mono font-extrabold text-slate-700 dark:text-slate-200 flex items-center justify-center border border-slate-200 dark:border-slate-700">
-                ${idx + 1}
-              </div>
-              <button onclick="deleteRow('${row.id}')" class="mt-2 text-[11px] text-slate-400 hover:text-rose-500 transition" title="حذف الصف">
-                حذف
-              </button>
-            </td>
-
-            <!-- Column 2: Subject / اسم المادة -->
-            <td class="py-3.5 px-4 align-top">
-              <select onchange="updateRowField('${row.id}', 'subject', this.value)" class="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500 ltr-text">
-                ${subjectOptions}
-              </select>
-              <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                <span>التقييم: ${starsHtml}</span>
-                ${row.status === 'completed' ? '<span class="text-emerald-500 font-bold">✓ مكتملة</span>' : ''}
-              </div>
-            </td>
-
-            <!-- Column 3: Lecture & Study Mode (محاضرة / مراجعة / أسئلة) -->
-            <td class="py-3.5 px-4 align-top space-y-2">
-              <input type="text" value="${escapeHtml(row.lecture)}" onchange="updateRowField('${row.id}', 'lecture', this.value)" placeholder="اكتب اسم المحاضرة أو الموضوع..." class="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-              
-              <!-- Phase Selector Pills: محاضرة | مراجعة | أسئلة -->
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <button onclick="setRowPhase('${row.id}', 'lecture')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${row.activePhase === 'lecture' ? 'bg-cyan-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'}">
-                  📖 محاضرة
-                </button>
-                <button onclick="setRowPhase('${row.id}', 'revision')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${row.activePhase === 'revision' ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'}">
-                  🔄 مراجعة
-                </button>
-                <button onclick="setRowPhase('${row.id}', 'questions')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${row.activePhase === 'questions' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200'}">
-                  ✍️ أسئلة MCQs
-                </button>
-              </div>
-
-              <!-- Live Phase Sub-Counters -->
-              <div id="sub-breakdown-${row.id}" class="flex items-center gap-2 text-[11px] font-mono text-slate-500 dark:text-slate-400 flex-wrap">
-                ${renderRowPhaseBadgesHTML(row)}
-              </div>
-            </td>
-
-            <!-- Column 4: Interactive Timer (MM:SS) + Start, Stop, Rest, Restart + Rating Button -->
-            <td class="py-3.5 px-4 align-top">
-              <div class="flex flex-col gap-2">
-                <div class="flex items-center justify-between gap-2 bg-slate-900 text-white px-3.5 py-2 rounded-xl border border-slate-700">
-                  <div class="flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full ${isStudyActive ? 'bg-emerald-400 animate-ping' : (isRestActive ? 'bg-amber-400 animate-ping' : 'bg-slate-500')}"></span>
-                    <span class="text-[11px] text-slate-400 font-semibold">${isRestActive ? 'REST' : getPhaseLabelAr(row.activePhase)}</span>
-                  </div>
-                  <div id="timer-display-${row.id}" class="font-mono text-xl font-extrabold tracking-wider tabular-nums ltr-text ${isRestActive ? 'text-amber-400' : (isStudyActive ? 'text-emerald-400' : 'text-white')}">
-                    ${displayClock}
-                  </div>
-                </div>
-
-                <!-- 4 Required Control Buttons: Start, Stop, Rest, Restart -->
-                <div class="grid grid-cols-4 gap-1.5 ltr-text">
-                  <button onclick="handleTimerAction('${row.id}', 'start')" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition shadow-sm flex items-center justify-center gap-1">
-                    <span>▶</span><span>Start</span>
-                  </button>
-                  <button onclick="handleTimerAction('${row.id}', 'stop')" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition shadow-sm flex items-center justify-center gap-1">
-                    <span>⏸</span><span>Stop</span>
-                  </button>
-                  <button onclick="handleTimerAction('${row.id}', 'rest')" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow-sm flex items-center justify-center gap-1">
-                    <span>☕</span><span>Rest</span>
-                  </button>
-                  <button onclick="handleTimerAction('${row.id}', 'restart')" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 transition flex items-center justify-center gap-1">
-                    <span>↺</span><span>Restart</span>
-                  </button>
-                </div>
-
-                <!-- Session & Lecture Rating Button -->
-                <button onclick="openRatingModal('${row.id}')" class="w-full py-1.5 px-3 rounded-xl text-xs font-bold bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-500/30 transition flex items-center justify-center gap-1.5">
-                  <span>⭐</span>
-                  <span>تقييم الجلسة والمحاضرة (${row.rating > 0 ? row.rating + '/5' : 'أضف تقييمك'})</span>
-                </button>
-              </div>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    function renderRowPhaseBadgesHTML(row) {
-      return `
-        <span class="px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-600 dark:text-cyan-400">محاضرة: ${formatMMSS(row.times.lecture || 0)}</span>
-        <span class="px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">مراجعة: ${formatMMSS(row.times.revision || 0)}</span>
-        <span class="px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">أسئلة: ${formatMMSS(row.times.questions || 0)}</span>
-      `;
-    }
-
-    // ==========================================
-    // 5. RATING MODAL LOGIC
-    // ==========================================
+    // =========================================================
+    // 9. RATING & SPACED REPETITION MODAL
+    // =========================================================
     function openRatingModal(rowId) {
       const row = appState.days[currentDate].rows.find(r => r.id === rowId);
       if (!row) return;
-      currentRatingRowId = rowId;
-      selectedStarValue = row.rating || 5;
+      ratingTargetRowId = rowId;
+      tempModalStars = row.rating || 0;
 
       document.getElementById('rating-modal-subtitle').textContent = `${row.subject} — ${row.lecture || 'محاضرة بدون عنوان'}`;
-      document.getElementById('rating-status-select').value = row.status || 'completed';
-      document.getElementById('rating-note-input').value = row.note || '';
-      setRatingStars(selectedStarValue);
+      document.getElementById('rating-status').value = row.status || 'in_progress';
+      document.getElementById('rating-sr-days').value = '0';
+      document.getElementById('rating-note').value = row.note || '';
+      paintModalStars(tempModalStars);
 
       document.getElementById('rating-modal').classList.remove('hidden');
     }
 
-    function closeRatingModal() {
-      document.getElementById('rating-modal').classList.add('hidden');
-      currentRatingRowId = null;
+    function setModalStars(n) {
+      tempModalStars = n;
+      paintModalStars(n);
     }
 
-    function setRatingStars(val) {
-      selectedStarValue = val;
-      document.querySelectorAll('#star-selector .star-btn').forEach(btn => {
-        const starVal = Number(btn.getAttribute('data-val'));
-        if (starVal <= val) {
-          btn.classList.add('text-amber-400');
-          btn.classList.remove('text-slate-300', 'dark:text-slate-600');
-        } else {
-          btn.classList.remove('text-amber-400');
-          btn.classList.add('text-slate-300', 'dark:text-slate-600');
-        }
+    function paintModalStars(count) {
+      document.querySelectorAll('#star-selector .star-btn').forEach((btn, idx) => {
+        btn.className = idx < count
+          ? 'star-btn text-amber-400 scale-110 transition'
+          : 'star-btn text-slate-400 hover:scale-110 transition';
       });
     }
 
-    function saveSessionRating() {
-      if (!currentRatingRowId) return;
-      const row = appState.days[currentDate].rows.find(r => r.id === currentRatingRowId);
+    function saveRatingModal() {
+      if (!ratingTargetRowId) return;
+      const row = appState.days[currentDate].rows.find(r => r.id === ratingTargetRowId);
       if (row) {
-        row.rating = selectedStarValue;
-        row.status = document.getElementById('rating-status-select').value;
-        row.note = document.getElementById('rating-note-input').value.trim();
+        row.rating = tempModalStars;
+        row.status = document.getElementById('rating-status').value;
+        row.note = document.getElementById('rating-note').value.trim();
+
+        const srDays = Number(document.getElementById('rating-sr-days').value);
+        if (srDays > 0) {
+          row.nextReviewDate = addDaysToISO(currentDate, srDays);
+        }
+
         saveState();
-        renderTable();
-        renderAnalytics();
-        showToast("تم حفظ تقييم المحاضرة وتحديث الإحصائيات!", "success");
+        renderAll();
+        triggerAutoGithubSync();
+        showToast('تم حفظ التقييم وجدولة المراجعة بنجاح ⭐', 'success');
       }
       closeRatingModal();
     }
 
-    // ==========================================
-    // 6. ANALYTICS & CHARTS (DAY, WEEK, SUBJECT, LECTURE)
-    // ==========================================
-    function switchAnalyticsTab(tab) {
-      ['all', 'lectures', 'subjects'].forEach(t => {
-        const btn = document.getElementById(`tab-${t}`);
-        if (t === tab) {
-          btn.className = "px-3 py-1.5 rounded-lg bg-emerald-600 text-white transition";
-        } else {
-          btn.className = "px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition";
-        }
+    function closeRatingModal() {
+      document.getElementById('rating-modal').classList.add('hidden');
+      ratingTargetRowId = null;
+    }
+
+    // =========================================================
+    // 10. CLINICAL PEARLS BANK MODAL
+    // =========================================================
+    function openPearlsModal() {
+      renderPearlsList();
+      document.getElementById('pearls-modal').classList.remove('hidden');
+    }
+
+    function closePearlsModal() {
+      document.getElementById('pearls-modal').classList.add('hidden');
+    }
+
+    function renderPearlsList() {
+      const query = (document.getElementById('pearls-search-input')?.value || '').toLowerCase().trim();
+      const pearls = [];
+
+      Object.entries(appState.days).sort((a, b) => b[0].localeCompare(a[0])).forEach(([dateStr, dayObj]) => {
+        (dayObj.rows || []).forEach(r => {
+          if (r.note && r.note.trim()) {
+            const matches = !query ||
+              r.note.toLowerCase().includes(query) ||
+              (r.subject || '').toLowerCase().includes(query) ||
+              (r.lecture || '').toLowerCase().includes(query);
+            if (matches) {
+              pearls.push({ date: dateStr, subject: r.subject, lecture: r.lecture, note: r.note, section: r.section });
+            }
+          }
+        });
       });
 
-      const chartsGrid = document.getElementById('analytics-charts-grid');
-      const subjectsBlock = document.getElementById('analytics-subjects-block');
-      const lecturesBlock = document.getElementById('analytics-lectures-block');
-
-      if (tab === 'all') {
-        chartsGrid.classList.remove('hidden');
-        subjectsBlock.classList.remove('hidden');
-        lecturesBlock.classList.remove('hidden');
-      } else if (tab === 'lectures') {
-        chartsGrid.classList.add('hidden');
-        subjectsBlock.classList.add('hidden');
-        lecturesBlock.classList.remove('hidden');
-      } else if (tab === 'subjects') {
-        chartsGrid.classList.add('hidden');
-        subjectsBlock.classList.remove('hidden');
-        lecturesBlock.classList.add('hidden');
+      const container = document.getElementById('pearls-list-container');
+      if (pearls.length === 0) {
+        container.innerHTML = '<div class="py-10 text-center text-xs text-slate-400">لا توجد تريكات مسجلة تطابق بحثك حالياً. أضف ملاحظاتك من زر "تقييم الجلسة والمحاضرة".</div>';
+        return;
       }
+
+      container.innerHTML = pearls.map(p => `
+        <div class="p-3.5 rounded-xl bg-amber-500/5 border border-amber-500/25 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px]">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-300 font-extrabold ltr">${escapeHtml(p.subject)}</span>
+              <span class="font-bold text-slate-500 dark:text-slate-400">${escapeHtml(p.lecture || '')}</span>
+            </div>
+            <span class="font-mono text-slate-400 ltr">${p.date}</span>
+          </div>
+          <p class="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-100 leading-relaxed">💡 ${escapeHtml(p.note)}</p>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================
+    // 11. OSCE & PRACTICAL SKILLS MODAL
+    // =========================================================
+    function openOsceModal() {
+      renderOsceSkillsList();
+      document.getElementById('osce-modal').classList.remove('hidden');
+    }
+
+    function closeOsceModal() {
+      document.getElementById('osce-modal').classList.add('hidden');
+    }
+
+    function toggleOsceMastery(skillId) {
+      const skill = appState.osceSkills.find(s => s.id === skillId);
+      if (!skill) return;
+      skill.mastered = !skill.mastered;
+      saveState();
+      renderOsceSkillsList();
+      renderHeaderMetrics();
+    }
+
+    function addCustomOsceSkill() {
+      const input = document.getElementById('new-osce-skill-input');
+      const name = input.value.trim();
+      if (!name) return;
+      appState.osceSkills.unshift({
+        id: 'osce_' + Date.now(),
+        name,
+        category: 'Clinical Procedures',
+        mastered: false
+      });
+      input.value = '';
+      saveState();
+      renderOsceSkillsList();
+      renderHeaderMetrics();
+      showToast('تمت إضافة المهارة إلى قائمة OSCE 🩺', 'success');
+    }
+
+    function practiceOsceNow(skillId) {
+      const skill = appState.osceSkills.find(s => s.id === skillId);
+      if (!skill) return;
+      closeOsceModal();
+      addNewRow('practical', skill.category, 'OSCE Skill: ' + skill.name);
+    }
+
+    function renderOsceSkillsList() {
+      const container = document.getElementById('osce-skills-list');
+      container.innerHTML = appState.osceSkills.map(s => `
+        <div class="p-3 rounded-xl border ${s.mastered ? 'bg-emerald-500/10 border-emerald-500/30' : 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700'} flex items-center justify-between gap-3">
+          <label class="flex items-center gap-3 cursor-pointer flex-1">
+            <input type="checkbox" ${s.mastered ? 'checked' : ''} onchange="toggleOsceMastery('${s.id}')" class="w-4 h-4 accent-emerald-500 rounded cursor-pointer" />
+            <div>
+              <div class="text-xs sm:text-sm font-extrabold ${s.mastered ? 'line-through text-emerald-600 dark:text-emerald-400' : ''} ltr text-right">${escapeHtml(s.name)}</div>
+              <div class="text-[10px] text-slate-400 ltr text-right">${escapeHtml(s.category)}</div>
+            </div>
+          </label>
+          <button onclick="practiceOsceNow('${s.id}')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white shrink-0 transition">
+            + تدريب الآن
+          </button>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================
+    // 12. ANALYTICS & STATISTICS DASHBOARD
+    // =========================================================
+    function setStatsScope(scope) {
+      statsScope = scope;
+      ['today', 'week', 'all'].forEach(s => {
+        const btn = document.getElementById('stats-scope-' + s);
+        if (!btn) return;
+        btn.className = s === scope
+          ? 'px-3 py-1.5 rounded-lg bg-emerald-600 text-white transition'
+          : 'px-3 py-1.5 rounded-lg text-slate-600 dark:text-slate-300 transition';
+      });
+      renderAnalytics();
+    }
+
+    function getScopedEntries() {
+      const entries = [];
+      const allDates = Object.keys(appState.days).sort();
+
+      const weekDates = new Set();
+      for (let i = 0; i < 7; i++) {
+        weekDates.add(addDaysToISO(currentDate, -i));
+      }
+
+      allDates.forEach(dateStr => {
+        if (statsScope === 'today' && dateStr !== currentDate) return;
+        if (statsScope === 'week' && !weekDates.has(dateStr)) return;
+        const day = appState.days[dateStr];
+        (day.rows || []).forEach(r => entries.push({ ...r, date: dateStr }));
+      });
+      return entries;
     }
 
     function renderAnalytics() {
-      renderWeeklyChart();
-      renderPhaseChart();
-      renderSubjectStatsCards();
-      renderLectureStatsTable();
-    }
+      const entries = getScopedEntries();
 
-    function renderWeeklyChart() {
-      const labels = [];
-      const studyHours = [];
-      const restHours = [];
-      let totalWeekStudySec = 0;
+      let theoSec = 0, pracSec = 0;
+      let lecSec = 0, revSec = 0, qSec = 0;
+      const subjectMap = {};
 
-      const parts = currentDate.split('-').map(Number);
-      const baseDate = new Date(parts[0], parts[1] - 1, parts[2]);
+      entries.forEach(r => {
+        const l = r.times.lecture || 0;
+        const rev = r.times.revision || 0;
+        const q = r.times.questions || 0;
+        const sum = l + rev + q;
 
-      for (let i = 6; i >= 0; i--) {
-        const d = new Date(baseDate);
-        d.setDate(baseDate.getDate() - i);
-        const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        const dayLabel = d.toLocaleDateString('ar-EG', { weekday: 'short', day: 'numeric' });
-        labels.push(dayLabel);
+        if (r.section === 'practical') pracSec += sum;
+        else theoSec += sum;
 
-        const dayData = appState.days[iso];
-        let sSec = 0;
-        let rSec = 0;
-        if (dayData) {
-          rSec = dayData.totalRestSeconds || 0;
-          dayData.rows.forEach(r => {
-            sSec += (r.times.lecture || 0) + (r.times.revision || 0) + (r.times.questions || 0);
-          });
+        lecSec += l;
+        revSec += rev;
+        qSec += q;
+
+        const subj = (r.subject || 'غير محدد').trim();
+        if (!subjectMap[subj]) {
+          subjectMap[subj] = { count: 0, lec: 0, rev: 0, q: 0, total: 0, ratingSum: 0, ratedCount: 0 };
         }
-        totalWeekStudySec += sSec;
-        studyHours.push(Number((sSec / 3600).toFixed(2)));
-        restHours.push(Number((rSec / 3600).toFixed(2)));
-      }
-
-      document.getElementById('weekly-total-badge').textContent = `Week Total: ${(totalWeekStudySec / 3600).toFixed(1)}h`;
-
-      const ctx = document.getElementById('weeklyChart').getContext('2d');
-      if (weeklyChartInstance) weeklyChartInstance.destroy();
-
-      const isDark = document.documentElement.classList.contains('dark');
-      const textColor = isDark ? '#94a3b8' : '#475569';
-      const gridColor = isDark ? 'rgba(51, 65, 85, 0.4)' : 'rgba(203, 213, 225, 0.5)';
-
-      weeklyChartInstance = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels,
-          datasets: [
-            {
-              label: 'ساعات المذاكرة',
-              data: studyHours,
-              backgroundColor: '#10b981',
-              borderRadius: 6,
-            },
-            {
-              label: 'ساعات الراحة (Rest)',
-              data: restHours,
-              backgroundColor: '#f59e0b',
-              borderRadius: 6,
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { labels: { color: textColor, font: { family: 'Cairo', weight: 'bold' } } }
-          },
-          scales: {
-            x: { ticks: { color: textColor, font: { family: 'Cairo' } }, grid: { display: false } },
-            y: { ticks: { color: textColor }, grid: { color: gridColor }, beginAtZero: true }
-          }
+        subjectMap[subj].count += 1;
+        subjectMap[subj].lec += l;
+        subjectMap[subj].rev += rev;
+        subjectMap[subj].q += q;
+        subjectMap[subj].total += sum;
+        if (r.rating > 0) {
+          subjectMap[subj].ratingSum += r.rating;
+          subjectMap[subj].ratedCount += 1;
         }
       });
-    }
 
-    function renderPhaseChart() {
-      let lecTotal = 0, revTotal = 0, qTotal = 0;
-      Object.values(appState.days).forEach(day => {
-        day.rows.forEach(r => {
-          lecTotal += r.times.lecture || 0;
-          revTotal += r.times.revision || 0;
-          qTotal += r.times.questions || 0;
-        });
-      });
+      // 1) Ideal Study Balance Card (50% Lecture / 30% MCQs / 20% Revision)
+      const phaseSum = lecSec + revSec + qSec;
+      const pLec = phaseSum > 0 ? Math.round((lecSec / phaseSum) * 100) : 0;
+      const pQ = phaseSum > 0 ? Math.round((qSec / phaseSum) * 100) : 0;
+      const pRev = phaseSum > 0 ? Math.max(0, 100 - pLec - pQ) : 0;
 
-      document.getElementById('phase-summary-list').innerHTML = `
-        <div>
-          <span class="block text-cyan-500 font-bold">محاضرات</span>
-          <span class="font-mono font-bold ltr-text">${(lecTotal / 3600).toFixed(1)}h</span>
+      document.getElementById('stats-phase-split').innerHTML = `
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span class="text-cyan-500">📖 محاضرات وفهم (${pLec}% / المثالي 50%)</span>
+            <span class="font-mono ltr">${formatHHMMSS(lecSec)}</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800"><div class="bg-cyan-500 h-full rounded-full" style="width:${pLec}%"></div></div>
         </div>
-        <div>
-          <span class="block text-indigo-400 font-bold">مراجعة</span>
-          <span class="font-mono font-bold ltr-text">${(revTotal / 3600).toFixed(1)}h</span>
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span class="text-emerald-500">✍️ حل أسئلة MCQs (${pQ}% / المثالي 30%)</span>
+            <span class="font-mono ltr">${formatHHMMSS(qSec)}</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800"><div class="bg-emerald-500 h-full rounded-full" style="width:${pQ}%"></div></div>
         </div>
-        <div>
-          <span class="block text-emerald-500 font-bold">أسئلة</span>
-          <span class="font-mono font-bold ltr-text">${(qTotal / 3600).toFixed(1)}h</span>
+        <div class="space-y-1">
+          <div class="flex justify-between text-xs font-bold">
+            <span class="text-indigo-500">🔄 مراجعة سريعة (${pRev}% / المثالي 20%)</span>
+            <span class="font-mono ltr">${formatHHMMSS(revSec)}</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800"><div class="bg-indigo-500 h-full rounded-full" style="width:${pRev}%"></div></div>
         </div>
       `;
 
-      const ctx = document.getElementById('phaseChart').getContext('2d');
-      if (phaseChartInstance) phaseChartInstance.destroy();
+      let tipText = 'ابدأ بتسجيل جلساتك لمقارنة توازن المذاكرة وحل الأسئلة.';
+      if (phaseSum > 0) {
+        if (pQ < 20) tipText = '💡 نصيحة الطوارئ: نسبة حل الأسئلة (MCQs) أقل من 20%؛ خصص الجلسة القادمة لسيناريوهات الحالات!';
+        else if (pRev < 15) tipText = '🔄 نصيحة الطوارئ: لا تنسَ تخصيص 20% من وقتك للمراجعة السريعة لتثبيت البروتوكولات.';
+        else tipText = '🔥 ممتاز! توزيعك بين الفهم وحل الأسئلة والمراجعة متوازن جداً لراوند الطوارئ.';
+      }
+      document.getElementById('ideal-balance-tip').textContent = tipText;
 
-      const hasData = (lecTotal + revTotal + qTotal) > 0;
-      phaseChartInstance = new Chart(ctx, {
-        type: 'doughnut',
-        data: {
-          labels: ['محاضرة', 'مراجعة', 'أسئلة MCQs'],
-          datasets: [{
-            data: hasData ? [lecTotal, revTotal, qTotal] : [1, 1, 1],
-            backgroundColor: hasData ? ['#06b6d4', '#6366f1', '#10b981'] : ['#334155', '#475569', '#64748b'],
-            borderWidth: 0
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: '68%',
-          plugins: {
-            legend: { display: false }
-          }
-        }
-      });
+      // 2) Theoretical vs Practical Card
+      const secTotal = theoSec + pracSec;
+      const theoPct = secTotal > 0 ? Math.round((theoSec / secTotal) * 100) : 50;
+      const pracPct = secTotal > 0 ? 100 - theoPct : 50;
+
+      document.getElementById('stats-section-split').innerHTML = `
+        <div class="flex justify-between text-xs font-bold">
+          <span class="text-cyan-500">📘 النظري: ${formatHoursShort(theoSec)} (${theoPct}%)</span>
+          <span class="text-emerald-500">🩺 العملي: ${formatHoursShort(pracSec)} (${pracPct}%)</span>
+        </div>
+        <div class="w-full h-3.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden flex">
+          <div class="bg-cyan-500 h-full transition-all" style="width: ${theoPct}%"></div>
+          <div class="bg-emerald-500 h-full transition-all" style="width: ${pracPct}%"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-1 text-center text-xs">
+          <div class="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/20">
+            <div class="text-slate-400 text-[11px]">إجمالي النظري</div>
+            <div class="font-mono font-black text-cyan-500 ltr">${formatHHMMSS(theoSec)}</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+            <div class="text-slate-400 text-[11px]">إجمالي العملي</div>
+            <div class="font-mono font-black text-emerald-500 ltr">${formatHHMMSS(pracSec)}</div>
+          </div>
+        </div>
+      `;
+
+      // 3) Weekly Bars Chart
+      renderWeeklyBars();
+
+      // 4) Subject Stats Table
+      const subjKeys = Object.keys(subjectMap);
+      const subjTbody = document.getElementById('subject-stats-tbody');
+      if (subjKeys.length === 0) {
+        subjTbody.innerHTML = '<tr><td colspan="7" class="py-6 text-center text-slate-400">لا توجد بيانات في هذه الفترة</td></tr>';
+      } else {
+        subjTbody.innerHTML = subjKeys.map(subj => {
+          const s = subjectMap[subj];
+          const avgRating = s.ratedCount > 0 ? (s.ratingSum / s.ratedCount).toFixed(1) + ' / 5 ★' : '—';
+          return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+              <td class="py-2.5 px-3 font-extrabold ltr text-right">${escapeHtml(subj)}</td>
+              <td class="py-2.5 px-3 font-mono">${s.count}</td>
+              <td class="py-2.5 px-3 font-mono text-cyan-500 ltr text-right">${formatMMSS(s.lec)}</td>
+              <td class="py-2.5 px-3 font-mono text-indigo-500 ltr text-right">${formatMMSS(s.rev)}</td>
+              <td class="py-2.5 px-3 font-mono text-emerald-500 ltr text-right">${formatMMSS(s.q)}</td>
+              <td class="py-2.5 px-3 font-mono font-black ltr text-right">${formatHHMMSS(s.total)}</td>
+              <td class="py-2.5 px-3 font-bold text-amber-400">${avgRating}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // 5) Lecture Stats Table
+      const lecTbody = document.getElementById('lecture-stats-tbody');
+      if (entries.length === 0) {
+        lecTbody.innerHTML = '<tr><td colspan="10" class="py-6 text-center text-slate-400">لا توجد محاضرات مسجلة في هذه الفترة</td></tr>';
+      } else {
+        lecTbody.innerHTML = entries.map(r => {
+          const l = r.times.lecture || 0;
+          const rev = r.times.revision || 0;
+          const q = r.times.questions || 0;
+          const tot = l + rev + q;
+          const isPrac = r.section === 'practical';
+
+          return `
+            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+              <td class="py-2.5 px-3 font-mono text-[11px] text-slate-400 ltr text-right">${r.date}</td>
+              <td class="py-2.5 px-3">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${isPrac ? 'bg-emerald-500/15 text-emerald-500' : 'bg-cyan-500/15 text-cyan-500'}">
+                  ${isPrac ? '🩺 عملي' : '📘 نظري'}
+                </span>
+              </td>
+              <td class="py-2.5 px-3 font-bold ltr text-right">${escapeHtml(r.subject)}</td>
+              <td class="py-2.5 px-3 font-bold">${escapeHtml(r.lecture || 'بدون عنوان')}</td>
+              <td class="py-2.5 px-3 font-mono text-cyan-500 ltr text-right">${formatMMSS(l)}</td>
+              <td class="py-2.5 px-3 font-mono text-indigo-500 ltr text-right">${formatMMSS(rev)}</td>
+              <td class="py-2.5 px-3 font-mono text-emerald-500 ltr text-right">${formatMMSS(q)}</td>
+              <td class="py-2.5 px-3 font-mono font-black ltr text-right">${formatHHMMSS(tot)}</td>
+              <td class="py-2.5 px-3">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-amber-400 font-bold">${r.rating ? r.rating + '★' : '—'}</span>
+                  ${getStatusArabicBadge(r.status)}
+                </div>
+              </td>
+              <td class="py-2.5 px-3 text-xs text-slate-500 dark:text-slate-400 max-w-[200px] truncate" title="${escapeHtml(r.note)}">
+                ${escapeHtml(r.note || '—')}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
     }
 
-    function renderSubjectStatsCards() {
-      const statsMap = {};
-      appState.subjects.forEach(sub => {
-        statsMap[sub] = { seconds: 0, count: 0, ratingSum: 0, ratedCount: 0 };
-      });
+    function renderWeeklyBars() {
+      const container = document.getElementById('weekly-bars-chart');
+      const daysList = [];
+      let maxSec = 3600;
+      let weekTotalSec = 0;
 
-      Object.values(appState.days).forEach(day => {
-        day.rows.forEach(r => {
-          if (!statsMap[r.subject]) {
-            statsMap[r.subject] = { seconds: 0, count: 0, ratingSum: 0, ratedCount: 0 };
-          }
-          const sec = (r.times.lecture || 0) + (r.times.revision || 0) + (r.times.questions || 0);
-          statsMap[r.subject].seconds += sec;
-          statsMap[r.subject].count += 1;
-          if (r.rating > 0) {
-            statsMap[r.subject].ratingSum += r.rating;
-            statsMap[r.subject].ratedCount += 1;
-          }
-        });
-      });
+      for (let i = 6; i >= 0; i--) {
+        const iso = addDaysToISO(currentDate, -i);
+        const d = new Date(iso + 'T00:00:00');
+        const shortDay = d.toLocaleDateString('ar-EG', { weekday: 'short' });
 
-      const grid = document.getElementById('subject-stats-grid');
-      grid.innerHTML = Object.entries(statsMap).map(([sub, data]) => {
-        const hours = (data.seconds / 3600).toFixed(1);
-        const avgRating = data.ratedCount > 0 ? (data.ratingSum / data.ratedCount).toFixed(1) : "—";
-        const progressPct = Math.min(100, Math.round((data.seconds / (10 * 3600)) * 100)); // Target 10h per module benchmark
+        let studySec = 0, restSec = 0;
+        if (appState.days[iso]) {
+          restSec = appState.days[iso].restSeconds || 0;
+          appState.days[iso].rows.forEach(r => {
+            studySec += (r.times.lecture || 0) + (r.times.revision || 0) + (r.times.questions || 0);
+          });
+        }
+        weekTotalSec += studySec;
+        if (studySec > maxSec) maxSec = studySec;
+        daysList.push({ iso, shortDay, studySec, restSec });
+      }
 
+      document.getElementById('weekly-total-badge').textContent = 'Week: ' + formatHoursShort(weekTotalSec);
+
+      container.innerHTML = daysList.map(item => {
+        const studyPct = Math.max(6, Math.round((item.studySec / maxSec) * 100));
+        const hrsText = (item.studySec / 3600).toFixed(1) + 'h';
+        const isSelected = item.iso === currentDate;
         return `
-          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/70 flex flex-col justify-between gap-2">
-            <div class="flex items-start justify-between gap-2">
-              <h5 class="font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-100 ltr-text">${escapeHtml(sub)}</h5>
-              <span class="text-xs font-mono font-bold text-amber-400 shrink-0">★ ${avgRating}</span>
+          <div onclick="selectDate('${item.iso}')" class="flex-1 flex flex-col items-center gap-1 cursor-pointer group" title="مذاكرة: ${formatHHMMSS(item.studySec)} | راحة: ${formatHHMMSS(item.restSec)}">
+            <span class="text-[10px] font-mono text-slate-400 group-hover:text-emerald-400 ltr">${hrsText}</span>
+            <div class="w-full h-24 bg-slate-100 dark:bg-slate-800 rounded-lg flex items-end overflow-hidden p-0.5">
+              <div class="w-full rounded-md transition-all ${isSelected ? 'bg-emerald-500' : 'bg-cyan-500/75 group-hover:bg-cyan-500'}" style="height: ${studyPct}%"></div>
             </div>
-            <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-              <span>${data.count} محاضرة</span>
-              <span class="font-mono font-extrabold text-emerald-600 dark:text-emerald-400 ltr-text">${hours} hrs</span>
-            </div>
-            <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-              <div class="h-full bg-gradient-to-l from-emerald-500 to-cyan-500 rounded-full" style="width: ${progressPct}%"></div>
-            </div>
+            <span class="text-[10px] font-bold ${isSelected ? 'text-emerald-500' : 'text-slate-500'}">${item.shortDay}</span>
           </div>
         `;
       }).join('');
     }
 
-    function renderLectureStatsTable() {
-      const filter = document.getElementById('lecture-stats-filter').value;
-      const tbody = document.getElementById('lecture-stats-body');
-      let entries = [];
-
-      if (filter === 'today') {
-        const dayObj = appState.days[currentDate];
-        if (dayObj) {
-          entries = dayObj.rows.map(r => ({ ...r, date: currentDate }));
-        }
-      } else {
-        Object.entries(appState.days).forEach(([date, dayObj]) => {
-          dayObj.rows.forEach(r => entries.push({ ...r, date }));
-        });
-      }
-
-      if (!entries.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400">لا توجد بيانات محاضرات لعرضها</td></tr>`;
-        return;
-      }
-
-      tbody.innerHTML = entries.map(r => {
-        const lecSec = r.times.lecture || 0;
-        const revSec = r.times.revision || 0;
-        const qSec = r.times.questions || 0;
-        const total = lecSec + revSec + qSec;
-
-        return `
-          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-            <td class="py-2.5 px-3 font-bold text-xs ltr-text">${escapeHtml(r.subject)}</td>
-            <td class="py-2.5 px-3 font-semibold">
-              <div>${escapeHtml(r.lecture || 'بدون عنوان')}</div>
-              ${filter === 'all' ? `<span class="text-[10px] text-slate-400 font-mono">${r.date}</span>` : ''}
-            </td>
-            <td class="py-2.5 px-3 font-mono text-cyan-600 dark:text-cyan-400 ltr-text">${formatMMSS(lecSec)}</td>
-            <td class="py-2.5 px-3 font-mono text-indigo-600 dark:text-indigo-400 ltr-text">${formatMMSS(revSec)}</td>
-            <td class="py-2.5 px-3 font-mono text-emerald-600 dark:text-emerald-400 ltr-text">${formatMMSS(qSec)}</td>
-            <td class="py-2.5 px-3 font-mono font-extrabold ltr-text">${formatSeconds(total)}</td>
-            <td class="py-2.5 px-3">
-              <div class="flex items-center gap-1.5">
-                <span class="text-amber-400 font-bold">${r.rating ? '★ ' + r.rating + '/5' : '—'}</span>
-                ${r.note ? `<span class="text-[11px] text-slate-500 dark:text-slate-400 truncate max-w-[160px]" title="${escapeHtml(r.note)}">(${escapeHtml(r.note)})</span>` : ''}
-              </div>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    // ==========================================
-    // 7. GITHUB GIST API INTEGRATION & JSON BACKUP
-    // ==========================================
-    function getGithubConfig() {
-      try {
-        return JSON.parse(localStorage.getItem(GH_CONFIG_KEY)) || { token: "", gistId: "" };
-      } catch {
-        return { token: "", gistId: "" };
-      }
-    }
-
-    function updateGithubBadge() {
-      const cfg = getGithubConfig();
-      const dot = document.getElementById('github-dot');
-      const label = document.getElementById('github-btn-label');
-      if (cfg.token && cfg.gistId) {
-        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
-        label.textContent = "GitHub متصل";
-      } else if (cfg.token) {
-        dot.className = "w-2 h-2 rounded-full bg-amber-400";
-        label.textContent = "جاهز للرفع";
-      } else {
-        dot.className = "w-2 h-2 rounded-full bg-slate-400";
-        label.textContent = "مزامنة GitHub";
-      }
-    }
-
+    // =========================================================
+    // 13. GITHUB GIST SYNC (MANUAL + SILENT AUTO-SYNC)
+    // =========================================================
     function openGithubModal() {
-      const cfg = getGithubConfig();
-      document.getElementById('gh-token-input').value = cfg.token || "";
-      document.getElementById('gh-gist-input').value = cfg.gistId || "";
+      try {
+        const cfg = JSON.parse(localStorage.getItem(GH_CONFIG_KEY) || '{}');
+        document.getElementById('gh-token').value = cfg.token || '';
+        document.getElementById('gh-gist-id').value = cfg.gistId || '';
+        document.getElementById('gh-auto-sync').checked = !!cfg.autoSync;
+        if (cfg.lastSync) {
+          document.getElementById('gh-last-sync-label').textContent = '✓ آخر مزامنة سحابية: ' + cfg.lastSync;
+        }
+      } catch (e) {}
       document.getElementById('github-modal').classList.remove('hidden');
     }
 
@@ -1316,246 +2048,208 @@
     }
 
     function saveGithubConfig() {
-      const token = document.getElementById('gh-token-input').value.trim();
-      const gistId = document.getElementById('gh-gist-input').value.trim();
-      localStorage.setItem(GH_CONFIG_KEY, JSON.stringify({ token, gistId }));
-      updateGithubBadge();
-      document.getElementById('gh-sync-log').textContent = "✓ تم حفظ بيانات الربط محلياً.";
-      showToast("تم حفظ إعدادات GitHub", "success");
+      const token = document.getElementById('gh-token').value.trim();
+      const gistId = document.getElementById('gh-gist-id').value.trim();
+      const autoSync = document.getElementById('gh-auto-sync').checked;
+      const prev = JSON.parse(localStorage.getItem(GH_CONFIG_KEY) || '{}');
+      localStorage.setItem(GH_CONFIG_KEY, JSON.stringify({ ...prev, token, gistId, autoSync }));
+      updateGithubDot();
     }
 
-    async function syncToGithubGist() {
-      const token = document.getElementById('gh-token-input').value.trim();
-      let gistId = document.getElementById('gh-gist-input').value.trim();
-      const logEl = document.getElementById('gh-sync-log');
+    function updateGithubDot() {
+      const cfg = JSON.parse(localStorage.getItem(GH_CONFIG_KEY) || '{}');
+      const dot = document.getElementById('github-status-dot');
+      if (dot) {
+        dot.className = cfg.token ? 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400' : 'w-2.5 h-2.5 rounded-full bg-slate-500';
+      }
+    }
+
+    function triggerAutoGithubSync() {
+      try {
+        const cfg = JSON.parse(localStorage.getItem(GH_CONFIG_KEY) || '{}');
+        if (cfg.token && cfg.autoSync) {
+          pushToGithubGist(true);
+        }
+      } catch (e) {}
+    }
+
+    async function pushToGithubGist(isSilent = false) {
+      const cfg = JSON.parse(localStorage.getItem(GH_CONFIG_KEY) || '{}');
+      const tokenInput = document.getElementById('gh-token');
+      const gistInput = document.getElementById('gh-gist-id');
+
+      const token = (tokenInput && !document.getElementById('github-modal').classList.contains('hidden'))
+        ? tokenInput.value.trim()
+        : (cfg.token || '');
+      let gistId = (gistInput && !document.getElementById('github-modal').classList.contains('hidden'))
+        ? gistInput.value.trim()
+        : (cfg.gistId || '');
 
       if (!token) {
-        logEl.textContent = "⚠ يرجى إدخال GitHub Personal Access Token أولاً.";
-        showToast("أدخل GitHub Token أولاً", "warning");
+        if (!isSilent) showToast('يرجى إدخال GitHub Personal Access Token أولاً', 'error');
         return;
       }
 
-      logEl.textContent = "⏳ جاري رفع البيانات إلى GitHub Gist...";
-      const payload = {
-        description: "Emergency Medicine Study Timetable & Analytics Backup",
-        public: false,
-        files: {
-          "er_study_timetable.json": {
-            content: JSON.stringify(appState, null, 2)
-          }
-        }
-      };
-
       try {
-        const url = gistId ? `https://api.github.com/gists/${gistId}` : `https://api.github.com/gists`;
-        const method = gistId ? "PATCH" : "POST";
+        if (!isSilent) showToast('جاري الرفع إلى GitHub Gist...', 'info');
+        const payload = {
+          description: 'Emergency Medicine Study OS Backup',
+          public: false,
+          files: {
+            'emergency_study_os.json': {
+              content: JSON.stringify(appState, null, 2)
+            }
+          }
+        };
+
+        const url = gistId ? `https://api.github.com/gists/${gistId}` : 'https://api.github.com/gists';
+        const method = gistId ? 'PATCH' : 'POST';
 
         const res = await fetch(url, {
           method,
           headers: {
-            "Authorization": `Bearer ${token}`,
-            "Accept": "application/vnd.github+json",
-            "Content-Type": "application/json"
+            'Authorization': `token ${token}`,
+            'Accept': 'application/vnd.github.v3+json',
+            'Content-Type': 'application/json'
           },
           body: JSON.stringify(payload)
         });
 
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        if (!res.ok) throw new Error('فشل الاتصال بـ GitHub (' + res.status + ')');
         const data = await res.json();
+        gistId = data.id;
+        const nowStr = new Date().toLocaleTimeString('ar-EG');
 
-        document.getElementById('gh-gist-input').value = data.id;
-        localStorage.setItem(GH_CONFIG_KEY, JSON.stringify({ token, gistId: data.id }));
-        updateGithubBadge();
-
-        logEl.textContent = `✓ تمت المزامنة بنجاح! Gist ID: ${data.id}`;
-        showToast("تم رفع الجدول والإحصائيات إلى GitHub بنجاح!", "success");
+        if (gistInput) gistInput.value = gistId;
+        localStorage.setItem(GH_CONFIG_KEY, JSON.stringify({
+          token,
+          gistId,
+          autoSync: cfg.autoSync || false,
+          lastSync: nowStr
+        }));
+        updateGithubDot();
+        if (!isSilent) showToast('تم حفظ البيانات على GitHub بنجاح ✓', 'success');
       } catch (err) {
-        logEl.textContent = `✕ فشل الاتصال بـ GitHub: ${err.message}`;
-        showToast("فشل الرفع إلى GitHub، تأكد من صلاحية التوكن", "error");
+        if (!isSilent) showToast('خطأ في المزامنة: ' + err.message, 'error');
       }
     }
 
     async function pullFromGithubGist() {
-      const token = document.getElementById('gh-token-input').value.trim();
-      const gistId = document.getElementById('gh-gist-input').value.trim();
-      const logEl = document.getElementById('gh-sync-log');
+      const token = document.getElementById('gh-token').value.trim();
+      const gistId = document.getElementById('gh-gist-id').value.trim();
 
       if (!token || !gistId) {
-        logEl.textContent = "⚠ يرجى إدخال Token و Gist ID لاسترجاع البيانات.";
+        showToast('يرجى إدخال Token و Gist ID للاسترجاع', 'error');
         return;
       }
 
-      logEl.textContent = "⏳ جاري سحب البيانات من GitHub...";
       try {
+        showToast('جاري استرجاع البيانات من GitHub...', 'info');
         const res = await fetch(`https://api.github.com/gists/${gistId}`, {
           headers: {
-            "Authorization": `Bearer ${token}`,
-            "Accept": "application/vnd.github+json"
+            'Authorization': `token ${token}`,
+            'Accept': 'application/vnd.github.v3+json'
           }
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const fileContent = data.files["er_study_timetable.json"]?.content;
-        if (!fileContent) throw new Error("الملف غير موجود داخل هذا الـ Gist");
 
-        const parsed = JSON.parse(fileContent);
+        if (!res.ok) throw new Error('تعذر جلب البيانات (' + res.status + ')');
+        const data = await res.json();
+        const fileObj = data.files['emergency_study_os.json'] || data.files['emergency_study_data.json'];
+        if (!fileObj || !fileObj.content) throw new Error('الملف غير موجود داخل Gist');
+
+        const parsed = JSON.parse(fileObj.content);
         if (parsed && parsed.days) {
-          stopActiveTimer();
           appState = parsed;
-          ensureDayExists(currentDate);
           saveState();
+          saveGithubConfig();
           renderAll();
-          logEl.textContent = "✓ تم استرجاع وتحديث جدولك من GitHub بنجاح!";
-          showToast("تمت مزامنة البيانات من GitHub بنجاح!", "success");
+          closeGithubModal();
+          showToast('تم استرجاع جدولك من GitHub بنجاح ✓', 'success');
         }
       } catch (err) {
-        logEl.textContent = `✕ خطأ أثناء الاسترجاع: ${err.message}`;
-        showToast("تعذر استرجاع البيانات من GitHub", "error");
+        showToast('خطأ في الاسترجاع: ' + err.message, 'error');
       }
     }
 
-    function exportDataJSON() {
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 2));
-      const dlAnchor = document.createElement('a');
-      dlAnchor.setAttribute("href", dataStr);
-      dlAnchor.setAttribute("download", `ER_Study_Backup_${currentDate}.json`);
-      document.body.appendChild(dlAnchor);
-      dlAnchor.click();
-      dlAnchor.remove();
-      showToast("تم تحميل ملف النسخة الاحتياطية JSON", "success");
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ER_Study_OS_Backup_${getLocalTodayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('تم تحميل ملف النسخة الاحتياطية JSON', 'success');
     }
 
-    function importDataJSON(event) {
+    function importJsonBackup(event) {
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = function(e) {
+      reader.onload = function (e) {
         try {
           const parsed = JSON.parse(e.target.result);
           if (parsed && parsed.days) {
-            stopActiveTimer();
             appState = parsed;
-            ensureDayExists(currentDate);
             saveState();
             renderAll();
-            showToast("تم استيراد البيانات بنجاح!", "success");
+            closeGithubModal();
+            showToast('تم استيراد البيانات بنجاح ✓', 'success');
+          } else {
+            showToast('ملف غير صالح', 'error');
           }
-        } catch {
-          showToast("ملف JSON غير صالح", "error");
+        } catch (err) {
+          showToast('خطأ في قراءة ملف JSON', 'error');
         }
       };
       reader.readAsText(file);
     }
 
-    // ==========================================
-    // 8. SUBJECT MANAGER & UTILITIES
-    // ==========================================
-    function openSubjectManagerModal() {
-      renderSubjectsList();
-      document.getElementById('subject-modal').classList.remove('hidden');
+    // =========================================================
+    // 14. CONFIRMATION MODAL & THEME SWITCHER
+    // =========================================================
+    function openConfirmModal(title, message, onYes) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      pendingConfirmCallback = onYes;
+      document.getElementById('confirm-yes-btn').onclick = () => {
+        if (pendingConfirmCallback) pendingConfirmCallback();
+        closeConfirmModal();
+      };
+      document.getElementById('confirm-modal').classList.remove('hidden');
     }
 
-    function closeSubjectManagerModal() {
-      document.getElementById('subject-modal').classList.add('hidden');
-      renderTable();
-      renderAnalytics();
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      pendingConfirmCallback = null;
     }
 
-    function renderSubjectsList() {
-      const container = document.getElementById('subjects-list-container');
-      container.innerHTML = appState.subjects.map((sub, i) => `
-        <div class="flex items-center justify-between py-2 px-2 text-sm">
-          <span class="font-bold ltr-text">${escapeHtml(sub)}</span>
-          ${appState.subjects.length > 1 ? `<button onclick="removeSubject(${i})" class="text-xs text-rose-500 hover:underline">حذف</button>` : ''}
-        </div>
-      `).join('');
-    }
-
-    function addCustomSubject() {
-      const input = document.getElementById('new-subject-input');
-      const val = input.value.trim();
-      if (!val) return;
-      if (!appState.subjects.includes(val)) {
-        appState.subjects.push(val);
-        saveState();
-        renderSubjectsList();
-        showToast(`تمت إضافة "${val}"`, "success");
-      }
-      input.value = "";
-    }
-
-    function removeSubject(index) {
-      appState.subjects.splice(index, 1);
-      saveState();
-      renderSubjectsList();
+    function applySavedTheme() {
+      const isDark = (appState.settings.theme || 'dark') === 'dark';
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+      document.getElementById('theme-label').textContent = isDark ? 'نهاري' : 'ليلي';
     }
 
     function toggleTheme() {
-      document.documentElement.classList.toggle('dark');
-      renderAnalytics(); // Refresh chart colors
-    }
-
-    function formatMMSS(totalSec) {
-      const mins = Math.floor(totalSec / 60);
-      const secs = totalSec % 60;
-      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-    }
-
-    function formatSeconds(totalSec) {
-      const hrs = Math.floor(totalSec / 3600);
-      const mins = Math.floor((totalSec % 3600) / 60);
-      const secs = totalSec % 60;
-      return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-    }
-
-    function getCurrentHHMM() {
-      const now = new Date();
-      return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    }
-
-    function getPhaseLabelAr(phase) {
-      if (phase === 'revision') return 'مراجعة';
-      if (phase === 'questions') return 'أسئلة';
-      return 'محاضرة';
-    }
-
-    function escapeHtml(str) {
-      if (!str) return "";
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function showToast(msg, type = "info") {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      const colors = {
-        success: "bg-emerald-600 text-white",
-        warning: "bg-amber-500 text-slate-950",
-        error: "bg-rose-600 text-white",
-        info: "bg-slate-800 text-white border border-slate-700"
-      };
-      toast.className = `${colors[type] || colors.info} px-4 py-2.5 rounded-xl shadow-lg text-xs font-bold transition-all duration-300 transform translate-y-2 opacity-0`;
-      toast.textContent = msg;
-      container.appendChild(toast);
-      requestAnimationFrame(() => {
-        toast.classList.remove('translate-y-2', 'opacity-0');
-      });
-      setTimeout(() => {
-        toast.classList.add('opacity-0');
-        setTimeout(() => toast.remove(), 300);
-      }, 2800);
+      const isDark = document.documentElement.classList.toggle('dark');
+      appState.settings.theme = isDark ? 'dark' : 'light';
+      saveState();
+      applySavedTheme();
     }
 
     function renderAll() {
-      renderHeaderInfo();
-      renderTable();
+      renderHeaderMetrics();
+      renderDayHeader();
+      renderTables();
       renderAnalytics();
+      updateGithubDot();
     }
 
-    window.onload = initApp;
+    window.onload = function () {
+      loadState();
+      renderAll();
+    };
   </script>
 </body>
 </html>
